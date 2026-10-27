@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/drizzle"]
+    "includes": [
+      "**",
+      "!**/drizzle/meta",
+      "!**/bun.lock",
+      "!**/routeTree.gen.ts",
+      "!packages/ui/src/components",
+      "!docs/design",
+      "!.agents",
+      "!.claude"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -19,15 +28,72 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "correctness": {
+        "noUnusedFunctionParameters": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
       "style": {
+        "noIncrementDecrement": "error",
+        "noMultiAssign": "error",
+        "noNestedTernary": "error",
         "noParameterAssign": "error",
+        "noUselessElse": "error",
+        "noYodaExpression": "error",
+        "useCollapsedElseIf": "error",
         "useConst": "error",
-        "useTemplate": "error",
-        "useDefaultSwitchClause": "error"
+        "useDefaultParameterLast": "error",
+        "useDefaultSwitchClause": "error",
+        "useExponentiationOperator": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "conventions": [
+              {
+                "selector": { "kind": "objectLiteralProperty" },
+                "formats": ["camelCase", "snake_case"]
+              },
+              {
+                "selector": { "kind": "typeProperty" },
+                "formats": ["camelCase", "snake_case"]
+              }
+            ]
+          }
+        },
+        "useNumberNamespace": "error",
+        "useShorthandAssign": "error",
+        "useSingleVarDeclarator": "error",
+        "useTemplate": "error"
       },
       "suspicious": {
-        "noConsole": "warn",
-        "noVar": "error"
+        "noAlert": "warn",
+        "noBitwiseOperators": "error",
+        "noConsole": {
+          "level": "warn",
+          "options": { "allow": ["error", "warn"] }
+        },
+        "noDoubleEquals": "error",
+        "noEmptyBlockStatements": "error",
+        "noImportCycles": "error",
+        "noShadow": "error",
+        "noVar": "error",
+        "useGuardForIn": "error"
+      },
+      "complexity": {
+        "noArguments": "error",
+        "noCommaOperator": "error",
+        "noUselessCatch": "error",
+        "noUselessConstructor": "error",
+        "noUselessRename": "error",
+        "noUselessReturn": "error",
+        "noUselessStringConcat": "error",
+        "noUselessTernary": "error",
+        "useArrowFunction": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error"
       }
     }
   },
@@ -41,6 +107,16 @@
       "bracketSpacing": true
     }
   },
+  "json": {
+    "formatter": {
+      "trailingCommas": "none"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "assist": {
     "enabled": true,
     "actions": {
@@ -48,5 +124,224 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/shared/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@nullcommerce/*"],
+                    "message": "packages/shared must not import other workspaces."
+                  },
+                  {
+                    "group": [
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "postgres",
+                      "hono",
+                      "hono/**",
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**"
+                    ],
+                    "message": "packages/shared must stay browser-safe and depend on Zod only."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nullcommerce/api",
+                      "@nullcommerce/api/**",
+                      "@nullcommerce/admin",
+                      "@nullcommerce/admin/**",
+                      "@nullcommerce/db",
+                      "@nullcommerce/db/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "postgres",
+                      "hono",
+                      "hono/**",
+                      "@tanstack/**"
+                    ],
+                    "message": "packages/ui is presentational only."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ai/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nullcommerce/api",
+                      "@nullcommerce/api/**",
+                      "@nullcommerce/admin",
+                      "@nullcommerce/admin/**",
+                      "@nullcommerce/web",
+                      "@nullcommerce/web/**",
+                      "@nullcommerce/db",
+                      "@nullcommerce/db/**",
+                      "@nullcommerce/ui",
+                      "@nullcommerce/ui/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "hono",
+                      "hono/**",
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**"
+                    ],
+                    "message": "packages/ai must not import apps, db, ui, Drizzle, Hono or React."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/storefront/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nullcommerce/api",
+                      "@nullcommerce/api/**",
+                      "@nullcommerce/admin",
+                      "@nullcommerce/admin/**",
+                      "@nullcommerce/web",
+                      "@nullcommerce/web/**",
+                      "@nullcommerce/db",
+                      "@nullcommerce/db/**",
+                      "@nullcommerce/ui",
+                      "@nullcommerce/ui/**",
+                      "@nullcommerce/ai",
+                      "@nullcommerce/ai/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "hono",
+                      "hono/**",
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**"
+                    ],
+                    "message": "packages/storefront must not import apps, db, ui, ai, Drizzle, Hono or React."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/db/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nullcommerce/api",
+                      "@nullcommerce/api/**",
+                      "@nullcommerce/admin",
+                      "@nullcommerce/admin/**",
+                      "@nullcommerce/web",
+                      "@nullcommerce/web/**",
+                      "@nullcommerce/ui",
+                      "@nullcommerce/ui/**",
+                      "hono",
+                      "hono/**"
+                    ],
+                    "message": "packages/db must not import apps, ui or Hono."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/admin/**", "apps/web/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@nullcommerce/api": {
+                    "allowImportNames": ["AppType"],
+                    "message": "Frontends may only import the AppType type from the API."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@nullcommerce/api/**"],
+                    "message": "Frontends may only import the AppType type from the API."
+                  },
+                  {
+                    "group": [
+                      "@nullcommerce/db",
+                      "@nullcommerce/db/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "postgres"
+                    ],
+                    "message": "Frontends must not touch the database; go through the API."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
