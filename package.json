@@ -15,11 +15,13 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "bun --filter @nullcommerce/db generate",
-    "db:migrate": "bun --filter @nullcommerce/db migrate"
+    "db:migrate": "bun --filter @nullcommerce/db migrate",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
     "@types/bun": "^1.4.4",
+    "lefthook": "^2.2.2",
     "typescript": "^7.0.2"
   }
 }
