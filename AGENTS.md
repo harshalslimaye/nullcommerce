@@ -42,16 +42,52 @@ These are product requirements, not nice-to-haves. Enforce them in code (browser
 - **Never commit changes directly.** No coding agent may run `git commit` (or otherwise create commits, amend, or push) on its own. Leave changes in the working tree.
 - **Manual review comes first.** The user reviews all changes by hand before every commit, and makes the commit themselves (or explicitly asks for it after review).
 
+## Tests
+
+- **Tests live beside `src/`, not inside it.** Every app (`apps/*`) and package (`packages/*`) has a `tests/` folder at the same level as its `src/` folder. Never put test files inside `src/`.
+- **Mirror the `src/` structure.** The test for `src/schema/stores.ts` goes in `tests/schema/stores.test.ts`.
+- **Name test files `*.test.ts`** (or `*.test.tsx` for screens).
+- **Shared test helpers** go in that workspace's `tests/helpers/`.
+
+```
+packages/db/
+├── src/
+│   └── schema/
+│       └── stores.ts
+└── tests/
+    ├── helpers/
+    └── schema/
+        └── stores.test.ts
+```
+
 ## Project status
 
-The repository is only scaffolded: a title-only `README.md` and a `.gitignore`. There is no source code, package manifest, build tooling, test framework or linter yet.
-
-The `.gitignore` is GitHub's standard Node.js template, so a JavaScript/TypeScript (Node) stack is the expected direction, but no stack decision has been made in code.
+Early scaffold. The monorepo, tooling and database are set up, and the API has a single `GET /health` route. The database schema has no tables yet.
 
 ## Commands
 
-None yet. Once a `package.json` (or equivalent) exists, document the build, lint, test and single-test commands here.
+First-time setup: `cp .env.example .env`, then `bun install` and `bun run db:up`.
+
+All commands run from the repo root.
+
+- `bun run dev`: start the API with reload on save (http://localhost:3000)
+- `bun run test`: run every workspace's tests
+- `bun run typecheck`: type-check every workspace
+- `bun run lint`: lint and format check (Biome)
+- `bun run format`: apply Biome fixes and formatting
+- `bun run db:up` / `bun run db:down`: start or stop Postgres 18 in Docker
+- `bun run db:generate`: generate a migration from schema changes
+- `bun run db:migrate`: apply migrations
+
+Single test file: `cd apps/api && bun test tests/routes/health.test.ts`. Filter by test name with `bun test -t "responds with ok"`.
 
 ## Architecture
 
-None yet. Update this section once the first application code lands.
+Bun workspaces monorepo. Apps are things that run; packages are imported by apps.
+
+- **`apps/api`** (`@nullcommerce/api`): Hono server. `src/app.ts` builds the app and exports `AppType` for Hono's typed client; `src/index.ts` starts the server. Each route group lives in `src/routes/` and is mounted in `app.ts`.
+- **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
+
+Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
+
+Configuration lives at the root: `tsconfig.base.json` (each workspace extends it), `biome.json`, `docker-compose.yml` and `.env`. Workspace scripts load the root `.env` with `--env-file=../../.env`. Docker Compose creates two databases: `nullcommerce` for development and `nullcommerce_test` for tests.
