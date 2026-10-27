@@ -1,3 +1,4 @@
+import type { StoreProfile } from '@nullcommerce/shared';
 import { sql } from 'drizzle-orm';
 import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
@@ -13,7 +14,7 @@ export const stores = pgTable(
     name: text('name'),
     description: text('description'),
     status: text('status', { enum: storeStatuses }).notNull().default('loading'),
-    profile: jsonb('profile'),
+    profile: jsonb('profile').$type<StoreProfile>(),
     profiledAt: timestamp('profiled_at', { withTimezone: true }),
     errorKind: text('error_kind'),
     errorMessage: text('error_message'),

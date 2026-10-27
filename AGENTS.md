@@ -89,6 +89,7 @@ Bun workspaces monorepo. Apps are things that run; packages are imported by apps
 
 - **`apps/api`** (`@nullcommerce/api`): Hono server. `src/app.ts` builds the app and exports `AppType` for Hono's typed client; `src/index.ts` starts the server. Each route group lives in `src/routes/` and is mounted in `app.ts`.
 - **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
+- **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `stores.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace.
 
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 
