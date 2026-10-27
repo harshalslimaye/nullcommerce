@@ -68,6 +68,8 @@ Early scaffold. The monorepo, tooling and database are set up, and the API has a
 
 First-time setup: `cp .env.example .env`, then `bun install` and `bun run db:up`.
 
+`bun install` also installs the Lefthook git hooks (`lefthook.yml`). Before every commit they run Biome on the staged files and the full test suite; the commit is blocked if either fails. Fix the problem rather than skipping the hook.
+
 All commands run from the repo root.
 
 - `bun run dev`: start the API with reload on save (http://localhost:3000)
