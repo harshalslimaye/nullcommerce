@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// The only input to adding a store. Only http(s) addresses are accepted; the address is not
+// The only input to adding a scan. Only http(s) addresses are accepted; the address is not
 // normalised here.
-export const createStoreRequestSchema = z.strictObject({
+export const createScanRequestSchema = z.strictObject({
   url: z.url({ protocol: /^https?$/ }),
 });
 
@@ -54,4 +54,4 @@ export const storeProfileSchema = z
   });
 
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
-export type CreateStoreRequest = z.infer<typeof createStoreRequestSchema>;
+export type CreateScanRequest = z.infer<typeof createScanRequestSchema>;

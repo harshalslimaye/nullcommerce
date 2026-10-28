@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { app } from '../../src/app';
 
 const post = (body: unknown) =>
-  app.request('/stores', {
+  app.request('/scans', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 
-describe('POST /stores', () => {
+describe('POST /scans', () => {
   test('sends the store URL back', async () => {
     const res = await post({ url: 'https://example-watches.in' });
 

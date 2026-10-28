@@ -1,11 +1,11 @@
 {
-  "id": "88eecfb6-6938-4c8c-b18c-7fe50f55d84f",
+  "id": "d9ec391f-400a-4585-8142-aaaf76f7e461",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.stores": {
-      "name": "stores",
+    "public.scans": {
+      "name": "scans",
       "schema": "",
       "columns": {
         "id": {
@@ -78,8 +78,8 @@
         }
       },
       "indexes": {
-        "stores_user_id_idx": {
-          "name": "stores_user_id_idx",
+        "scans_user_id_idx": {
+          "name": "scans_user_id_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -97,8 +97,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "stores_canonical_url_unique": {
-          "name": "stores_canonical_url_unique",
+        "scans_canonical_url_unique": {
+          "name": "scans_canonical_url_unique",
           "nullsNotDistinct": false,
           "columns": [
             "canonical_url"
@@ -107,17 +107,17 @@
       },
       "policies": {},
       "checkConstraints": {
-        "stores_status_check": {
-          "name": "stores_status_check",
-          "value": "\"stores\".\"status\" in ('loading', 'ready', 'failed')"
+        "scans_status_check": {
+          "name": "scans_status_check",
+          "value": "\"scans\".\"status\" in ('loading', 'ready', 'failed')"
         },
-        "stores_ready_has_profile": {
-          "name": "stores_ready_has_profile",
-          "value": "\"stores\".\"status\" <> 'ready' or \"stores\".\"profile\" is not null"
+        "scans_ready_has_profile": {
+          "name": "scans_ready_has_profile",
+          "value": "\"scans\".\"status\" <> 'ready' or \"scans\".\"profile\" is not null"
         },
-        "stores_failed_has_error": {
-          "name": "stores_failed_has_error",
-          "value": "\"stores\".\"status\" <> 'failed' or (\"stores\".\"error_kind\" is not null and \"stores\".\"failed_at\" is not null)"
+        "scans_failed_has_error": {
+          "name": "scans_failed_has_error",
+          "value": "\"scans\".\"status\" <> 'failed' or (\"scans\".\"error_kind\" is not null and \"scans\".\"failed_at\" is not null)"
         }
       },
       "isRLSEnabled": false

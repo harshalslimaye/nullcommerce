@@ -45,7 +45,7 @@ These are product requirements, not nice-to-haves. Enforce them in code (browser
 ## Tests
 
 - **Tests live beside `src/`, not inside it.** Every app (`apps/*`) and package (`packages/*`) has a `tests/` folder at the same level as its `src/` folder. Never put test files inside `src/`.
-- **Mirror the `src/` structure.** The test for `src/schema/stores.ts` goes in `tests/schema/stores.test.ts`.
+- **Mirror the `src/` structure.** The test for `src/schema/scans.ts` goes in `tests/schema/scans.test.ts`.
 - **Name test files `*.test.ts`** (or `*.test.tsx` for screens).
 - **Shared test helpers** go in that workspace's `tests/helpers/`.
 
@@ -53,11 +53,11 @@ These are product requirements, not nice-to-haves. Enforce them in code (browser
 packages/db/
 ├── src/
 │   └── schema/
-│       └── stores.ts
+│       └── scans.ts
 └── tests/
     ├── helpers/
     └── schema/
-        └── stores.test.ts
+        └── scans.test.ts
 ```
 
 ## Project status
@@ -89,7 +89,7 @@ Bun workspaces monorepo. Apps are things that run; packages are imported by apps
 
 - **`apps/api`** (`@nullcommerce/api`): Hono server. `src/app.ts` builds the app and exports `AppType` for Hono's typed client; `src/index.ts` starts the server. Each route group lives in `src/routes/` and is mounted in `app.ts`.
 - **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
-- **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `stores.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
+- **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `scans.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
 
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 
