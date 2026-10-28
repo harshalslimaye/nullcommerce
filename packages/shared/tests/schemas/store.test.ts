@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type StoreProfile, storeProfileSchema } from '../../src/schemas/store-profile';
+import { type StoreProfile, storeProfileSchema } from '../../src/schemas/store';
 
 const validProfile: StoreProfile = {
   version: 1,

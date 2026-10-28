@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+// The only input to adding a store. Only http(s) addresses are accepted; the address is not
+// normalised here.
+export const createStoreRequestSchema = z.strictObject({
+  url: z.url({ protocol: /^https?$/ }),
+});
+
 export const categoryRoles = ['core', 'secondary', 'accessory'] as const;
 
 // Integers in the currency's smallest unit (paise for INR): the price a shopper pays today for a
@@ -48,3 +54,4 @@ export const storeProfileSchema = z
   });
 
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
+export type CreateStoreRequest = z.infer<typeof createStoreRequestSchema>;

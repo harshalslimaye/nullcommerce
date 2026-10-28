@@ -8,7 +8,7 @@
   "scripts": {
     "generate": "bun --env-file=../../.env drizzle-kit generate",
     "migrate": "bun --env-file=../../.env drizzle-kit migrate",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun --env-file=../../.env test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

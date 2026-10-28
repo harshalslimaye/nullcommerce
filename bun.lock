@@ -14,6 +14,7 @@
     "apps/api": {
       "name": "@nullcommerce/api",
       "dependencies": {
+        "@nullcommerce/shared": "workspace:*",
         "hono": "^4.13.14",
       },
     },

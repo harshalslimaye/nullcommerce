@@ -1,1 +1,1 @@
-export * from './store-profile';
+export * from './store';
