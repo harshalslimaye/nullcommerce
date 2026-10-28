@@ -46,3 +46,19 @@ describe('createScan().create', () => {
     expect(second.canonicalUrl).toBe(first.canonicalUrl);
   });
 });
+
+describe('createScan().list', () => {
+  test('returns no scans when none have been saved', async () => {
+    expect(await createScan(db).list()).toEqual([]);
+  });
+
+  test('returns every saved scan, including repeat scans of one address', async () => {
+    const service = createScan(db);
+    const first = await service.create({ url: 'https://example-watches.in' });
+    const second = await service.create({ url: 'https://example-watches.in' });
+
+    const ids = (await service.list()).map((scan) => scan.id);
+
+    expect(ids.sort()).toEqual([first.id, second.id].sort());
+  });
+});

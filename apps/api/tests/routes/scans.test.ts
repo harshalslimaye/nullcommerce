@@ -25,6 +25,7 @@ describe('POST /scans', () => {
   test('passes the parsed request to the injected service and returns its result', async () => {
     const calls: unknown[] = [];
     const injected = createApp({
+      list: stubScanService.list,
       async create(request) {
         calls.push(request);
         return stubScanService.create({ url: 'https://from-service.example' });
@@ -62,5 +63,14 @@ describe('POST /scans', () => {
 
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'invalid_request' });
+  });
+});
+
+describe('GET /scans', () => {
+  test('returns the scans from the service', async () => {
+    const res = await app.request('/rest/v01/scans');
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject([{ canonicalUrl: 'https://example-watches.in' }]);
   });
 });

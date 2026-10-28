@@ -12,6 +12,10 @@ export function createScan(db: Db) {
       if (!scan) throw new Error('Scan insert returned no row');
       return scan;
     },
+
+    async list() {
+      return db.select().from(schema.scans);
+    },
   };
 }
 
