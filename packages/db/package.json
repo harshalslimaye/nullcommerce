@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-db": "./tests/helpers/test-db.ts"
   },
   "scripts": {
     "generate": "bun --env-file=../../.env drizzle-kit generate",

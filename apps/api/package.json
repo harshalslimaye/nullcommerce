@@ -8,10 +8,11 @@
   "scripts": {
     "dev": "bun --env-file=../../.env --watch src/index.ts",
     "start": "bun --env-file=../../.env src/index.ts",
-    "test": "bun test",
+    "test": "bun --env-file=../../.env test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@nullcommerce/db": "workspace:*",
     "@nullcommerce/shared": "workspace:*",
     "hono": "^4.13.14"
   }
