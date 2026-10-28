@@ -10,7 +10,8 @@ export const scans = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     // No foreign key yet: the users table does not exist.
     userId: uuid('user_id'),
-    canonicalUrl: text('canonical_url').notNull().unique(),
+    // Not unique: the same store can be scanned more than once.
+    canonicalUrl: text('canonical_url').notNull(),
     name: text('name'),
     description: text('description'),
     status: text('status', { enum: scanStatuses }).notNull().default('loading'),
@@ -22,6 +23,7 @@ export const scans = pgTable(
   },
   (table) => [
     index('scans_user_id_idx').on(table.userId),
+    index('scans_canonical_url_idx').on(table.canonicalUrl),
     check('scans_status_check', sql`${table.status} in ('loading', 'ready', 'failed')`),
     check(
       'scans_ready_has_profile',

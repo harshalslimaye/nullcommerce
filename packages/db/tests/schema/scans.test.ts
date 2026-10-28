@@ -40,12 +40,12 @@ describe('scans', () => {
     expect(scan?.id).toBeString();
   });
 
-  test('rejects a second scan with the same canonical URL', async () => {
+  test('allows multiple scans with the same canonical URL', async () => {
+    await db.insert(scans).values({ canonicalUrl });
     await db.insert(scans).values({ canonicalUrl });
 
-    expect(await violatedConstraint(db.insert(scans).values({ canonicalUrl }))).toBe(
-      'scans_canonical_url_unique',
-    );
+    const rows = await db.select().from(scans).where(eq(scans.canonicalUrl, canonicalUrl));
+    expect(rows).toHaveLength(2);
   });
 
   test('rejects an unknown status', async () => {
