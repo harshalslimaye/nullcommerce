@@ -1,0 +1,37 @@
+import type { StoreProfile } from '@nullcommerce/shared';
+import { sql } from 'drizzle-orm';
+import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+export const scanStatuses = ['loading', 'ready', 'failed'] as const;
+
+export const scans = pgTable(
+  'scans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // No foreign key yet: the users table does not exist.
+    userId: uuid('user_id'),
+    // Not unique: the same store can be scanned more than once.
+    canonicalUrl: text('canonical_url').notNull(),
+    name: text('name'),
+    description: text('description'),
+    status: text('status', { enum: scanStatuses }).notNull().default('loading'),
+    profile: jsonb('profile').$type<StoreProfile>(),
+    profiledAt: timestamp('profiled_at', { withTimezone: true }),
+    errorKind: text('error_kind'),
+    errorMessage: text('error_message'),
+    failedAt: timestamp('failed_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('scans_user_id_idx').on(table.userId),
+    index('scans_canonical_url_idx').on(table.canonicalUrl),
+    check('scans_status_check', sql`${table.status} in ('loading', 'ready', 'failed')`),
+    check(
+      'scans_ready_has_profile',
+      sql`${table.status} <> 'ready' or ${table.profile} is not null`,
+    ),
+    check(
+      'scans_failed_has_error',
+      sql`${table.status} <> 'failed' or (${table.errorKind} is not null and ${table.failedAt} is not null)`,
+    ),
+  ],
+);

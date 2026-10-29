@@ -1,0 +1,7 @@
+name: local
+
+variables:
+  - name: baseUrl
+    value: http://localhost:3000
+  - name: prefix
+    value: /rest/v01

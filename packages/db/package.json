@@ -3,15 +3,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-db": "./tests/helpers/test-db.ts"
   },
   "scripts": {
     "generate": "bun --env-file=../../.env drizzle-kit generate",
     "migrate": "bun --env-file=../../.env drizzle-kit migrate",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun --env-file=../../.env test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@nullcommerce/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.9"
   },
