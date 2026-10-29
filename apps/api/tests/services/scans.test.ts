@@ -130,6 +130,10 @@ describe('createScan().list', () => {
 
 describe('createScan().create with agents', () => {
   const india = { country: 'IN', language: 'en-IN', currency: 'INR' };
+  const identity = {
+    name: 'Example Watches',
+    description: 'Sells watches for shoppers in India.',
+  };
   const categories = [
     {
       name: 'Watches',
@@ -144,7 +148,7 @@ describe('createScan().create with agents', () => {
     const ran: string[] = [];
     const runAgents = async (origin: string) => {
       ran.push(origin);
-      return { market: india, categories };
+      return { identity, market: india, categories };
     };
 
     const scan = await createScan(db, { resolve: stay, check: allow, runAgents }).create({
@@ -152,7 +156,10 @@ describe('createScan().create with agents', () => {
     });
 
     expect(ran).toEqual(['https://example-watches.in']);
-    expect(scan).toMatchObject({ status: 'loading', agents: { market: india, categories } });
+    expect(scan).toMatchObject({
+      status: 'loading',
+      agents: { identity, market: india, categories },
+    });
   });
 
   test('does not run the agents for a blocked store', async () => {
@@ -168,7 +175,7 @@ describe('createScan().create with agents', () => {
       check: blocked,
       runAgents: async () => {
         ran = true;
-        return { market: india, categories };
+        return { identity, market: india, categories };
       },
     }).create({ url: 'https://example-watches.in' });
 

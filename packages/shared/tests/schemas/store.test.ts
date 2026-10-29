@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   categoriserOutputSchema,
+  identitySchema,
   type StoreProfile,
   storeProfileSchema,
 } from '../../src/schemas/store';
@@ -122,5 +123,27 @@ describe('categoriserOutputSchema', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe('identitySchema', () => {
+  const identity = {
+    name: 'Jaipur Watch Company',
+    description:
+      'Sells automatic, coin and stamp watches, plus straps and accessories, for shoppers in India.',
+  };
+
+  test('accepts a name and a short description', () => {
+    expect(identitySchema.parse(identity)).toEqual(identity);
+  });
+
+  test('requires a name', () => {
+    expect(identitySchema.safeParse({ ...identity, name: '  ' }).success).toBe(false);
+  });
+
+  test('rejects a description longer than 300 characters', () => {
+    expect(identitySchema.safeParse({ ...identity, description: 'a'.repeat(301) }).success).toBe(
+      false,
+    );
   });
 });

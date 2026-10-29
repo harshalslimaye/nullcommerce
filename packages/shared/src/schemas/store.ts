@@ -36,6 +36,15 @@ export const marketSchema = z.object({
   currency: nullableCode(/^[A-Z]{3}$/), // ISO 4217
 });
 
+// What the Identity agent returns: what a shopper would know about the store before visiting,
+// as from a search result. No prices, policies or marketing claims.
+export const identitySchema = z.object({
+  // The store's own name, e.g. "Jaipur Watch Company"; not its domain or a tagline.
+  name: z.string().trim().min(1).max(100),
+  // One or two factual sentences on what it sells and for which market.
+  description: z.string().trim().min(1).max(300),
+});
+
 // A price copied exactly from a store page, e.g. "MRP ₹45,000".
 const priceTextSchema = z.string().trim().min(1);
 
@@ -76,6 +85,7 @@ export const storeProfileSchema = z
   });
 
 export type Market = z.infer<typeof marketSchema>;
+export type Identity = z.infer<typeof identitySchema>;
 export type CategoriserOutput = z.infer<typeof categoriserOutputSchema>;
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
 export type CreateScanRequest = z.infer<typeof createScanRequestSchema>;

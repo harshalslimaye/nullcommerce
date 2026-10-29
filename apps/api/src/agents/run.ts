@@ -1,14 +1,16 @@
-// Runs the agents for one scan. For now Market and Categoriser, so their answers can be tried
-// through POST /scans; the Identity agent joins here later.
-import type { CategoriserOutput, Market } from '@nullcommerce/shared';
+// Runs the agents for one scan: Market and Categoriser together, then Identity, which describes
+// the store from what they found. For now their answers are tried through POST /scans.
+import type { CategoriserOutput, Identity, Market } from '@nullcommerce/shared';
 import type { Availability } from '../lib/availability';
 import { createFetchPage } from '../lib/fetch-page';
 import { type PriceRange, priceRange } from '../lib/price-range';
 import { createCategoriserAgent } from './categoriser';
 import type { ModelConfig } from './common';
+import { createIdentityAgent } from './identity';
 import { createMarketAgent } from './market';
 
 export type AgentResults = {
+  identity: Identity;
   market: Market;
   // Each category with its price range as amounts, worked out in code from the price text the
   // Categoriser copied, which is kept as evidence.
@@ -41,7 +43,15 @@ export const createAgentRunner =
       createMarketAgent({ modelConfig, fetchPage })(homepage),
       createCategoriserAgent({ modelConfig, fetchPage })(homepage),
     ]);
+    // Last, because it describes the store from the market and category names.
+    const identity = await createIdentityAgent({ modelConfig })({
+      homepage,
+      market,
+      categoryNames: categories.map((category) => category.name),
+    });
+
     return {
+      identity,
       market,
       categories: categories.map((category) => ({
         ...category,
