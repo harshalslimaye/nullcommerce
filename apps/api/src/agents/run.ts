@@ -4,6 +4,7 @@ import type { CategoriserOutput, Identity, Market } from '@nullcommerce/shared';
 import type { Availability } from '../lib/availability';
 import { createFetchPage } from '../lib/fetch-page';
 import { type PriceRange, priceRange } from '../lib/price-range';
+import { ScanError } from '../lib/scan-error';
 import { createCategoriserAgent } from './categoriser';
 import type { ModelConfig } from './common';
 import { createIdentityAgent } from './identity';
@@ -36,7 +37,9 @@ export const createAgentRunner =
     });
 
     const homepage = await fetchPage(`${origin}/`);
-    if (!homepage.ok) throw new Error(`Could not read the homepage: ${homepage.reason}`);
+    if (!homepage.ok) {
+      throw new ScanError('unreachable', `Could not read the homepage (${homepage.reason}).`);
+    }
 
     // Independent of each other, so they run together. The fetcher still spaces their requests.
     const [market, categories] = await Promise.all([

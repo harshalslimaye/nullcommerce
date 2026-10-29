@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import type { Db } from '@nullcommerce/db';
+import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
+import { eq } from 'drizzle-orm';
+import type { RunAgents } from '../../src/agents/run';
 import type { Availability } from '../../src/lib/availability';
 import type { ResolvedOrigin } from '../../src/lib/resolve-origin';
+import { ScanError } from '../../src/lib/scan-error';
 import { createScan } from '../../src/services/scans';
 
 // Fixed availability answers, so tests never fetch a real robots.txt.
@@ -128,7 +131,7 @@ describe('createScan().list', () => {
   });
 });
 
-describe('createScan().create with agents', () => {
+describe('createScan().create reading the store in the background', () => {
   const india = { country: 'IN', language: 'en-IN', currency: 'INR' };
   const identity = {
     name: 'Example Watches',
@@ -144,22 +147,121 @@ describe('createScan().create with agents', () => {
     },
   ];
 
-  test('runs the agents for an allowed store and returns their answers', async () => {
-    const ran: string[] = [];
-    const runAgents = async (origin: string) => {
-      ran.push(origin);
-      return { identity, market: india, categories };
-    };
+  const results = { identity, market: india, categories };
 
-    const scan = await createScan(db, { resolve: stay, check: allow, runAgents }).create({
-      url: 'https://example-watches.in/shop',
+  // A service whose background runs are collected, so a test can wait for them to finish.
+  const setup = (runAgents: RunAgents) => {
+    const runs: Promise<void>[] = [];
+    const service = createScan(db, {
+      resolve: stay,
+      check: allow,
+      runAgents,
+      background: (run) => runs.push(run),
     });
+    const settled = async () => {
+      await Promise.all(runs);
+      const [saved] = await service.list();
+      return saved;
+    };
+    return { service, runs, settled };
+  };
+
+  test('returns the scan as loading without waiting for the agents', async () => {
+    let release: () => void = () => undefined;
+    const { service, runs } = setup(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(results);
+        }),
+    );
+
+    const scan = await service.create({ url: 'https://example-watches.in/shop' });
+
+    expect(scan).toMatchObject({ status: 'loading', canonicalUrl: 'https://example-watches.in' });
+    expect(scan).not.toHaveProperty('agents');
+    expect(runs).toHaveLength(1);
+    release();
+    await Promise.all(runs);
+  });
+
+  test('saves the scan as ready with its name, description and profile', async () => {
+    const ran: string[] = [];
+    const { service, settled } = setup(async (origin) => {
+      ran.push(origin);
+      return results;
+    });
+
+    await service.create({ url: 'https://example-watches.in/shop' });
+    const saved = await settled();
 
     expect(ran).toEqual(['https://example-watches.in']);
-    expect(scan).toMatchObject({
-      status: 'loading',
-      agents: { identity, market: india, categories },
+    expect(saved).toMatchObject({
+      status: 'ready',
+      name: 'Example Watches',
+      description: 'Sells watches for shoppers in India.',
+      profile: {
+        version: 1,
+        market: india,
+        categories: [{ name: 'Watches', role: 'core', priceRange: { min: 45_000, max: 45_000 } }],
+      },
     });
+    expect(saved?.profiledAt).toBeInstanceOf(Date);
+  });
+
+  test('saves the scan as failed when the homepage cannot be read', async () => {
+    const { service, settled } = setup(async () => {
+      throw new ScanError('unreachable', 'Could not read the homepage (http_error).');
+    });
+
+    await service.create({ url: 'https://example-watches.in' });
+
+    expect(await settled()).toMatchObject({
+      status: 'failed',
+      errorKind: 'unreachable',
+      errorMessage: 'Could not read the homepage (http_error).',
+      profile: null,
+    });
+  });
+
+  test('saves the scan as failed when the model call fails', async () => {
+    const { service, settled } = setup(async () => {
+      throw new Error('xAI is down');
+    });
+
+    await service.create({ url: 'https://example-watches.in' });
+    const saved = await settled();
+
+    expect(saved).toMatchObject({ status: 'failed', errorKind: 'model_failed' });
+    expect(saved?.failedAt).toBeInstanceOf(Date);
+  });
+
+  test('saves the scan as failed when the answers do not make a valid profile', async () => {
+    const { service, settled } = setup(async () => ({ ...results, categories: [] }));
+
+    await service.create({ url: 'https://example-watches.in' });
+
+    expect(await settled()).toMatchObject({ status: 'failed', errorKind: 'invalid_output' });
+  });
+
+  test('leaves a scan alone that finished before the agents did', async () => {
+    let release: () => void = () => undefined;
+    const { service, runs } = setup(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(results);
+        }),
+    );
+    const scan = await service.create({ url: 'https://example-watches.in' });
+    await db
+      .update(schema.scans)
+      .set({ status: 'failed', errorKind: 'model_failed', failedAt: new Date() })
+      .where(eq(schema.scans.id, scan.id));
+
+    release();
+    await Promise.all(runs);
+    const [saved] = await service.list();
+
+    expect(saved).toMatchObject({ status: 'failed', name: null, profile: null });
   });
 
   test('does not run the agents for a blocked store', async () => {
