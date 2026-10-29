@@ -21,5 +21,5 @@ const runAgents = process.env.AI_TOKEN
 
 export default {
   port: Number(process.env.PORT ?? 3000),
-  fetch: createApp(createScan(db, undefined, runAgents)).fetch,
+  fetch: createApp(createScan(db, { runAgents })).fetch,
 };
