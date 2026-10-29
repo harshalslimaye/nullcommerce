@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { APICallError, NoObjectGeneratedError } from 'ai';
 import { z } from 'zod';
-import { ScanError, scanFailure } from '../../src/lib/scan-error';
+import { ScanError, scanFailure } from '../../src/shared/scan-error';
 
 describe('scanFailure', () => {
   test('keeps the kind and message of a ScanError', () => {

@@ -14,13 +14,20 @@
     "apps/api": {
       "name": "@nullcommerce/api",
       "dependencies": {
-        "@ai-sdk/xai": "^5.0.32",
+        "@nullcommerce/ai": "workspace:*",
         "@nullcommerce/db": "workspace:*",
+        "@nullcommerce/shared": "workspace:*",
+        "drizzle-orm": "^0.45.4",
+        "hono": "^4.13.14",
+      },
+    },
+    "packages/ai": {
+      "name": "@nullcommerce/ai",
+      "dependencies": {
+        "@ai-sdk/xai": "^5.0.32",
         "@nullcommerce/shared": "workspace:*",
         "ai": "^7.0.155",
         "cheerio": "^1.2.0",
-        "drizzle-orm": "^0.45.4",
-        "hono": "^4.13.14",
         "html-to-text": "^10.0.1",
         "robots-parser": "^3.0.1",
         "zod": "^4.6.7",
@@ -135,6 +142,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.25.12", "", { "os": "win32", "cpu": "ia32" }, "sha512-HkqnmmBoCbCwxUKKNPBixiWDGCpQGVsrQfJoVGYLPT41XWF8lHuE5N6WhVia2n4o5QK5M4tYr21827fNhi4byQ=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
+
+    "@nullcommerce/ai": ["@nullcommerce/ai@workspace:packages/ai"],
 
     "@nullcommerce/api": ["@nullcommerce/api@workspace:apps/api"],
 

@@ -2,7 +2,7 @@
 // found. It runs last and opens no pages.
 import { type Identity, identitySchema, type Market } from '@nullcommerce/shared';
 import { generateText, Output } from 'ai';
-import type { Homepage, ModelConfig } from './common';
+import type { Homepage, ModelConfig } from '../shared/store-agent-helpers';
 
 // What the model is told. The description feeds persona generation, so it holds only what a
 // shopper could know before visiting: nothing they would find out on the store itself.

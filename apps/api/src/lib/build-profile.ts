@@ -1,7 +1,7 @@
 // Turns the agents' answers into the store profile saved on the scan, checked against
 // storeProfileSchema so only a valid profile is ever saved.
 import { type StoreProfile, storeProfileSchema } from '@nullcommerce/shared';
-import type { AgentResults } from '../agents/run';
+import type { AgentResults } from './run';
 
 // Keeps only what persona generation reads: the market and each category's name, role and price
 // range. The copied price text and pages were evidence for the agents' work, not part of the

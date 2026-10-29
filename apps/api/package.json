@@ -12,18 +12,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/xai": "^5.0.32",
+    "@nullcommerce/ai": "workspace:*",
     "@nullcommerce/db": "workspace:*",
     "@nullcommerce/shared": "workspace:*",
-    "ai": "^7.0.155",
-    "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.14",
-    "html-to-text": "^10.0.1",
-    "robots-parser": "^3.0.1",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@types/html-to-text": "^9.0.4"
+    "hono": "^4.13.14"
   }
 }

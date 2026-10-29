@@ -1,9 +1,15 @@
 // Works out where a store sells, in what language and in what currency. Reads the homepage first
 // and fetches a few more pages only when the homepage does not make it clear.
+
 import { type Market, marketSchema } from '@nullcommerce/shared';
 import { Output, stepCountIs, ToolLoopAgent } from 'ai';
 import type { FetchPage } from '../lib/fetch-page';
-import { createFetchPageTool, describeHomepage, type Homepage, type ModelConfig } from './common';
+import {
+  createFetchPageTool,
+  describeHomepage,
+  type Homepage,
+  type ModelConfig,
+} from '../shared/store-agent-helpers';
 
 // What the model is told. The rules mirror marketSchema in @nullcommerce/shared, and "null over a
 // guess" matters most: a wrong country gives every simulated shopper the wrong life.

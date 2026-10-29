@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { AgentResults } from '../../src/agents/run';
 import { buildProfile } from '../../src/lib/build-profile';
+import type { AgentResults } from '../../src/lib/run';
 
 const results: AgentResults = {
   identity: {

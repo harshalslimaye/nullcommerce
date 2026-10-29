@@ -1,11 +1,9 @@
+import { type Availability, checkAvailability, resolveOrigin, scanFailure } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import type { CreateScanRequest, Identity, StoreProfile } from '@nullcommerce/shared';
 import { and, eq } from 'drizzle-orm';
-import type { RunAgents } from '../agents/run';
-import { type Availability, checkAvailability } from '../lib/availability';
 import { buildProfile } from '../lib/build-profile';
-import { resolveOrigin } from '../lib/resolve-origin';
-import { scanFailure } from '../lib/scan-error';
+import type { RunAgents } from '../lib/run';
 
 export type ScanServiceOptions = {
   // Replaced in tests so no real store is contacted.

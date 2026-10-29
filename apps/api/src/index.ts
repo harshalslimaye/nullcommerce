@@ -1,7 +1,7 @@
+import { createXaiConfig } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
-import { createAgentRunner } from './agents/run';
 import { createApp } from './app';
-import { createXaiConfig } from './lib/xai';
+import { createAgentRunner } from './lib/run';
 import { createScan } from './services/scans';
 
 const db = createDb(process.env.DATABASE_URL ?? '');

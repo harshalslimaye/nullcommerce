@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { CategoriserOutput } from '@nullcommerce/shared';
 import { MockLanguageModelV4 } from 'ai/test';
 import { createCategoriserAgent } from '../../src/agents/categoriser';
-import type { Homepage } from '../../src/agents/common';
 import type { FetchedPage, FetchPage } from '../../src/lib/fetch-page';
+import type { Homepage } from '../../src/shared/store-agent-helpers';
 import { answer, fetchCall, type ModelStep } from '../helpers/mock-model';
 
 const origin = 'https://example-watches.in';

@@ -1,5 +1,6 @@
 // Pieces every agent uses: the model settings it is given, the homepage it starts from, and its
 // one way to open more pages.
+
 import { type ToolLoopAgentSettings, tool } from 'ai';
 import { z } from 'zod';
 import type { FetchedPage, FetchPage } from '../lib/fetch-page';
