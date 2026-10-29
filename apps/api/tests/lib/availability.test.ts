@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { checkAvailability, USER_AGENT } from '../../src/crawler/availability';
+import { checkAvailability, USER_AGENT } from '../../src/lib/availability';
 
 const origin = 'https://example-watches.in';
 

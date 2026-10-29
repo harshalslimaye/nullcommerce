@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { Db } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
-import type { Availability } from '../../src/crawler/availability';
+import type { Availability } from '../../src/lib/availability';
 import { createScan } from '../../src/services/scans';
 
 // Fixed availability answers, so tests never fetch a real robots.txt.

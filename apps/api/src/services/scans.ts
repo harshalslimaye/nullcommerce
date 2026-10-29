@@ -1,7 +1,7 @@
 import { type Db, schema } from '@nullcommerce/db';
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
-import { checkAvailability } from '../crawler/availability';
+import { checkAvailability } from '../lib/availability';
 
 // A store can be scanned any number of times, so each call saves a new scan. A store that blocks
 // us or cannot be reached is saved as failed with the reason.
