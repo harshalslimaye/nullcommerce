@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { type StoreProfile, storeProfileSchema } from '../../src/schemas/store';
+import {
+  categoriserOutputSchema,
+  type StoreProfile,
+  storeProfileSchema,
+} from '../../src/schemas/store';
 
 const validProfile: StoreProfile = {
   version: 1,
@@ -8,7 +12,7 @@ const validProfile: StoreProfile = {
     {
       name: 'Watches',
       role: 'core',
-      priceRange: { min: 120000, max: 1800000 },
+      priceRange: { min: 1200, max: 18000 },
     },
   ],
 };
@@ -71,5 +75,52 @@ describe('storeProfileSchema', () => {
 
   test('rejects an unsupported version', () => {
     expect(storeProfileSchema.safeParse({ ...validProfile, version: 2 }).success).toBe(false);
+  });
+});
+
+describe('categoriserOutputSchema', () => {
+  const watches = {
+    name: 'Watches',
+    role: 'core',
+    priceRange: { min: 'MRP ₹27,000', max: 'MRP ₹1,75,000' },
+    pages: ['https://example-watches.in/collections/watches'],
+  };
+
+  test('accepts categories with a price range as shown on the page', () => {
+    expect(categoriserOutputSchema.safeParse({ categories: [watches] }).success).toBe(true);
+  });
+
+  test('accepts a category with no prices seen', () => {
+    const result = categoriserOutputSchema.safeParse({
+      categories: [{ ...watches, priceRange: null }],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  test('requires at least one category', () => {
+    expect(categoriserOutputSchema.safeParse({ categories: [] }).success).toBe(false);
+  });
+
+  test('requires both ends of a price range', () => {
+    const result = categoriserOutputSchema.safeParse({
+      categories: [{ ...watches, priceRange: { min: 'MRP ₹27,000' } }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('requires the pages a category was seen on', () => {
+    const result = categoriserOutputSchema.safeParse({ categories: [{ ...watches, pages: [] }] });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('rejects a role outside core and secondary', () => {
+    const result = categoriserOutputSchema.safeParse({
+      categories: [{ ...watches, role: 'main' }],
+    });
+
+    expect(result.success).toBe(false);
   });
 });

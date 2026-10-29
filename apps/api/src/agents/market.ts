@@ -1,9 +1,9 @@
 // Works out where a store sells, in what language and in what currency. Reads the homepage first
 // and fetches a few more pages only when the homepage does not make it clear.
 import { type Market, marketSchema } from '@nullcommerce/shared';
-import { Output, stepCountIs, ToolLoopAgent, type ToolLoopAgentSettings, tool } from 'ai';
-import { z } from 'zod';
-import type { FetchedPage, FetchPage } from '../lib/fetch-page';
+import { Output, stepCountIs, ToolLoopAgent } from 'ai';
+import type { FetchPage } from '../lib/fetch-page';
+import { createFetchPageTool, describeHomepage, type Homepage, type ModelConfig } from './common';
 
 // What the model is told. The rules mirror marketSchema in @nullcommerce/shared, and "null over a
 // guess" matters most: a wrong country gives every simulated shopper the wrong life.
@@ -18,23 +18,11 @@ Use null for any field the store does not make clear. Never guess.
 
 Start with the homepage you are given. Only if a field is still unclear, fetch a contact, shipping, about or policy page from the homepage's links, at most three pages in total. Do not fetch product, collection, cart or account pages. A fetch may be refused; if so, try another page or answer with what you have.`;
 
-// The agent's only way to open a page, through the scan's fetcher and all of its checks. A refusal
-// is returned as it is, so the model reads the reason and tries another page.
-export const createFetchPageTool = (fetchPage: FetchPage) =>
-  tool({
-    description:
-      "Fetch one page of this store and return its title, text and links. Use it only for contact, shipping, about or policy pages when the homepage does not make the store's market clear.",
-    inputSchema: z.object({
-      url: z.string().describe('A page on this store, absolute or relative to its address'),
-    }),
-    execute: ({ url }) => fetchPage(url),
-  });
+const FETCH_PAGE_DESCRIPTION =
+  "Fetch one page of this store and return its title, text and links. Use it only for contact, shipping, about or policy pages when the homepage does not make the store's market clear.";
 
 // Up to three page fetches, then one step to answer.
 const MAX_STEPS = 4;
-
-// The model and its options, e.g. from createXaiConfig. The agent never reads env.
-export type ModelConfig = Pick<ToolLoopAgentSettings, 'model' | 'providerOptions'>;
 
 export type MarketAgentOptions = {
   modelConfig: ModelConfig;
@@ -42,20 +30,11 @@ export type MarketAgentOptions = {
   fetchPage: FetchPage;
 };
 
-// The homepage as the model first sees it: its address, title, text and where its links go.
-const describeHomepage = (homepage: Extract<FetchedPage, { ok: true }>) =>
-  [
-    `Homepage: ${homepage.url}`,
-    `Title: ${homepage.title}`,
-    `Text:\n${homepage.text}`,
-    `Links:\n${homepage.links.map((link) => `- ${link.text || '(no text)'}: ${link.url}`).join('\n')}`,
-  ].join('\n\n');
-
 export function createMarketAgent({ modelConfig, fetchPage }: MarketAgentOptions) {
   const agent = new ToolLoopAgent({
     ...modelConfig,
     instructions: MARKET_INSTRUCTIONS,
-    tools: { fetchPage: createFetchPageTool(fetchPage) },
+    tools: { fetchPage: createFetchPageTool(fetchPage, FETCH_PAGE_DESCRIPTION) },
     stopWhen: stepCountIs(MAX_STEPS),
     // On the last step the tool is taken away, so the model has to answer instead of fetching.
     prepareStep: ({ stepNumber }) =>
@@ -64,7 +43,7 @@ export function createMarketAgent({ modelConfig, fetchPage }: MarketAgentOptions
   });
 
   // Throws when the model gives no answer that fits marketSchema; the scan then fails.
-  return async (homepage: Extract<FetchedPage, { ok: true }>): Promise<Market> => {
+  return async (homepage: Homepage): Promise<Market> => {
     const result = await agent.generate({ prompt: describeHomepage(homepage) });
     return result.output;
   };

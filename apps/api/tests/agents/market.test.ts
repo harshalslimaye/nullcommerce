@@ -1,63 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { MockLanguageModelV4 } from 'ai/test';
-import { createFetchPageTool, createMarketAgent } from '../../src/agents/market';
+import { createMarketAgent } from '../../src/agents/market';
 import type { FetchedPage, FetchPage } from '../../src/lib/fetch-page';
-
-const runTool = (tool: ReturnType<typeof createFetchPageTool>, url: string) =>
-  tool.execute?.({ url }, { toolCallId: 'call-1', messages: [], context: {} });
-
-describe('createFetchPageTool', () => {
-  test('fetches the page the model asks for', async () => {
-    const asked: string[] = [];
-    const page: FetchedPage = {
-      ok: true,
-      url: 'https://example-watches.in/pages/contact',
-      title: 'Contact',
-      text: 'Jaipur, Rajasthan, India',
-      links: [],
-      likelyNeedsJs: false,
-    };
-    const tool = createFetchPageTool(async (url) => {
-      asked.push(url);
-      return page;
-    });
-
-    expect(await runTool(tool, '/pages/contact')).toEqual(page);
-    expect(asked).toEqual(['/pages/contact']);
-  });
-
-  test('returns a refusal to the model instead of throwing', async () => {
-    const tool = createFetchPageTool(async () => ({ ok: false, reason: 'blocked_path' }));
-
-    expect(await runTool(tool, '/account')).toEqual({ ok: false, reason: 'blocked_path' });
-  });
-});
-
-// What the mock model returns for one step.
-type LanguageModelV4GenerateResult = Awaited<ReturnType<MockLanguageModelV4['doGenerate']>>;
-
-const usage = {
-  inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
-  outputTokens: { total: 5, text: 5, reasoning: 0 },
-};
-
-// One model step that answers with the given object as JSON.
-const answer = (output: unknown): LanguageModelV4GenerateResult => ({
-  content: [{ type: 'text', text: JSON.stringify(output) }],
-  finishReason: { unified: 'stop', raw: 'stop' },
-  usage,
-  warnings: [],
-});
-
-// One model step that asks the fetchPage tool for a page.
-const fetchCall = (url: string, id = 'call-1'): LanguageModelV4GenerateResult => ({
-  content: [
-    { type: 'tool-call', toolCallId: id, toolName: 'fetchPage', input: JSON.stringify({ url }) },
-  ],
-  finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
-  usage,
-  warnings: [],
-});
+import { answer, fetchCall, type ModelStep } from '../helpers/mock-model';
 
 const homepage: Extract<FetchedPage, { ok: true }> = {
   ok: true,
@@ -80,7 +25,7 @@ const contactPage: FetchedPage = {
 const india = { country: 'IN', language: 'en-IN', currency: 'INR' };
 
 // A Market agent on a scripted model, recording every page it asks for.
-const setup = (steps: LanguageModelV4GenerateResult[], page: FetchedPage = contactPage) => {
+const setup = (steps: ModelStep[], page: FetchedPage = contactPage) => {
   const model = new MockLanguageModelV4({ doGenerate: steps });
   const asked: string[] = [];
   const fetchPage: FetchPage = async (url) => {

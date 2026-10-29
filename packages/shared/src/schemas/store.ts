@@ -8,8 +8,9 @@ export const createScanRequestSchema = z.strictObject({
 
 export const categoryRoles = ['core', 'secondary'] as const;
 
-// Integers in the currency's smallest unit (paise for INR): the price a shopper pays today for a
-// single item, so sale prices count and bundles and gift cards do not.
+// Whole units of the currency (rupees for INR), rounded: the price a shopper pays today for a
+// single item, so sale prices count and bundles and gift cards do not. Precise enough for
+// shaping simulated shoppers' budgets.
 const amount = z.number().int().nonnegative();
 
 const nullableCode = (pattern: RegExp) => z.string().regex(pattern).nullable();
@@ -35,6 +36,25 @@ export const marketSchema = z.object({
   currency: nullableCode(/^[A-Z]{3}$/), // ISO 4217
 });
 
+// A price copied exactly from a store page, e.g. "MRP ₹45,000".
+const priceTextSchema = z.string().trim().min(1);
+
+// What the Categoriser agent returns. The range is the lowest and highest price as shown on the
+// page; code turns them into amounts later, so the model never converts or does arithmetic.
+export const categoriserOutputSchema = z.object({
+  categories: z
+    .array(
+      // Same name and role as a saved category, with the price range still as page text.
+      categorySchema.pick({ name: true, role: true }).extend({
+        // Null when no prices were seen for the category.
+        priceRange: z.object({ min: priceTextSchema, max: priceTextSchema }).nullable(),
+        // The pages the category and its prices were seen on.
+        pages: z.array(z.url()).min(1),
+      }),
+    )
+    .min(1),
+});
+
 export const storeProfileSchema = z
   .object({
     version: z.literal(1),
@@ -56,5 +76,6 @@ export const storeProfileSchema = z
   });
 
 export type Market = z.infer<typeof marketSchema>;
+export type CategoriserOutput = z.infer<typeof categoriserOutputSchema>;
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
 export type CreateScanRequest = z.infer<typeof createScanRequestSchema>;
