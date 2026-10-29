@@ -6,7 +6,7 @@ export const createScanRequestSchema = z.strictObject({
   url: z.url({ protocol: /^https?$/ }),
 });
 
-export const categoryRoles = ['core', 'secondary', 'accessory'] as const;
+export const categoryRoles = ['core', 'secondary'] as const;
 
 // Integers in the currency's smallest unit (paise for INR): the price a shopper pays today for a
 // single item, so sale prices count and bundles and gift cards do not.
