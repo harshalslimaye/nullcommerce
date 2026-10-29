@@ -113,3 +113,39 @@ describe('createScan().list', () => {
     expect(ids.sort()).toEqual([first.id, second.id].sort());
   });
 });
+
+describe('createScan().create with agents', () => {
+  const india = { country: 'IN', language: 'en-IN', currency: 'INR' };
+
+  test('runs the agents for an allowed store and returns their answers', async () => {
+    const ran: string[] = [];
+    const runAgents = async (origin: string) => {
+      ran.push(origin);
+      return { market: india };
+    };
+
+    const scan = await createScan(db, allow, runAgents).create({
+      url: 'https://example-watches.in/shop',
+    });
+
+    expect(ran).toEqual(['https://example-watches.in']);
+    expect(scan).toMatchObject({ status: 'loading', agents: { market: india } });
+  });
+
+  test('does not run the agents for a blocked store', async () => {
+    const blocked = answer({
+      allowed: false,
+      errorKind: 'robots_disallowed',
+      errorMessage: "The store's robots.txt blocks NullCommerceBot. Allow it to run a scan.",
+    });
+    let ran = false;
+
+    const scan = await createScan(db, blocked, async () => {
+      ran = true;
+      return { market: india };
+    }).create({ url: 'https://example-watches.in' });
+
+    expect(ran).toBe(false);
+    expect(scan).toMatchObject({ status: 'failed' });
+  });
+});

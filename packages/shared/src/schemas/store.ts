@@ -23,21 +23,23 @@ const priceRangeSchema = z
     message: 'Expected min <= max',
   });
 
-const categorySchema = z.object({
+export const categorySchema = z.object({
   name: z.string().trim().min(1),
   role: z.enum(categoryRoles),
   priceRange: priceRangeSchema.nullable(),
+});
+
+export const marketSchema = z.object({
+  country: nullableCode(/^[A-Z]{2}$/), // ISO 3166-1 alpha-2
+  language: nullableCode(/^[a-z]{2,3}(-[A-Z]{2})?$/), // BCP 47, e.g. en-IN
+  currency: nullableCode(/^[A-Z]{3}$/), // ISO 4217
 });
 
 export const storeProfileSchema = z
   .object({
     version: z.literal(1),
     // Null when the store does not make it clear; never guessed.
-    market: z.object({
-      country: nullableCode(/^[A-Z]{2}$/), // ISO 3166-1 alpha-2
-      language: nullableCode(/^[a-z]{2,3}(-[A-Z]{2})?$/), // BCP 47, e.g. en-IN
-      currency: nullableCode(/^[A-Z]{3}$/), // ISO 4217
-    }),
+    market: marketSchema,
     categories: z.array(categorySchema).min(1),
   })
   .superRefine((profile, ctx) => {
@@ -53,5 +55,6 @@ export const storeProfileSchema = z
     }
   });
 
+export type Market = z.infer<typeof marketSchema>;
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
 export type CreateScanRequest = z.infer<typeof createScanRequestSchema>;
