@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import type { Availability, ResolvedOrigin } from '@nullcommerce/ai';
+import { ScanError } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import { eq } from 'drizzle-orm';
-import type { RunAgents } from '../../src/agents/run';
-import type { Availability } from '../../src/lib/availability';
-import type { ResolvedOrigin } from '../../src/lib/resolve-origin';
-import { ScanError } from '../../src/lib/scan-error';
+import type { RunAgents } from '../../src/lib/run';
 import { createScan } from '../../src/services/scans';
 
 // Fixed availability answers, so tests never fetch a real robots.txt.

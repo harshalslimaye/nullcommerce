@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createXaiConfig } from '../../src/lib/xai';
+import { createXaiConfig } from '../../src/providers/xai';
 
 test('returns the model and provider options', () => {
   const config = createXaiConfig({ apiKey: 'test-key', model: 'grok-test', effort: 'low' });

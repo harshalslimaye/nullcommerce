@@ -1,14 +1,17 @@
 // Runs the agents for one scan: Market and Categoriser together, then Identity, which describes
 // the store from what they found. For now their answers are tried through POST /scans.
+
+import type { Availability, ModelConfig } from '@nullcommerce/ai';
+import {
+  createCategoriserAgent,
+  createFetchPage,
+  createIdentityAgent,
+  createMarketAgent,
+  type PriceRange,
+  priceRange,
+  ScanError,
+} from '@nullcommerce/ai';
 import type { CategoriserOutput, Identity, Market } from '@nullcommerce/shared';
-import type { Availability } from '../lib/availability';
-import { createFetchPage } from '../lib/fetch-page';
-import { type PriceRange, priceRange } from '../lib/price-range';
-import { ScanError } from '../lib/scan-error';
-import { createCategoriserAgent } from './categoriser';
-import type { ModelConfig } from './common';
-import { createIdentityAgent } from './identity';
-import { createMarketAgent } from './market';
 
 export type AgentResults = {
   identity: Identity;

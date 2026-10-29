@@ -91,6 +91,8 @@ Bun workspaces monorepo. Apps are things that run; packages are imported by apps
 - **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
 - **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `scans.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
 
+- **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges), `src/providers/` model settings (xAI), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
+
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 
 Configuration lives at the root: `tsconfig.base.json` (each workspace extends it), `biome.json`, `docker-compose.yml` and `.env`. Workspace scripts load the root `.env` with `--env-file=../../.env`. Docker Compose creates two databases: `nullcommerce` for development and `nullcommerce_test` for tests.

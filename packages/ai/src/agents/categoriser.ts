@@ -1,9 +1,15 @@
 // Works out what a store sells, as a shopper would think of it: its categories, which of them
 // the store is mainly about, and the prices shown for each.
+
 import { type CategoriserOutput, categoriserOutputSchema } from '@nullcommerce/shared';
 import { Output, stepCountIs, ToolLoopAgent } from 'ai';
 import type { FetchPage } from '../lib/fetch-page';
-import { createFetchPageTool, describeHomepage, type Homepage, type ModelConfig } from './common';
+import {
+  createFetchPageTool,
+  describeHomepage,
+  type Homepage,
+  type ModelConfig,
+} from '../shared/store-agent-helpers';
 
 // What the model is told. The range ends are copied, never worked out: code turns them into
 // amounts, and a made-up price would mislead every simulated shopper's budget.

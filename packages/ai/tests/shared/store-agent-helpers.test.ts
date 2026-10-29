@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { createFetchPageTool, describeHomepage } from '../../src/agents/common';
 import type { FetchedPage } from '../../src/lib/fetch-page';
+import { createFetchPageTool, describeHomepage } from '../../src/shared/store-agent-helpers';
 
 const runTool = (tool: ReturnType<typeof createFetchPageTool>, url: string) =>
   tool.execute?.({ url }, { toolCallId: 'call-1', messages: [], context: {} });
