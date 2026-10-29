@@ -1,8 +1,11 @@
 import { type Db, schema } from '@nullcommerce/db';
 import type { CreateScanRequest } from '@nullcommerce/shared';
+import { eq } from 'drizzle-orm';
+import { checkAvailability } from '../crawler/availability';
 
-// A store can be scanned any number of times, so each call saves a new scan.
-export function createScan(db: Db) {
+// A store can be scanned any number of times, so each call saves a new scan. A store that blocks
+// us or cannot be reached is saved as failed with the reason.
+export function createScan(db: Db, check: typeof checkAvailability = checkAvailability) {
   return {
     async create(request: CreateScanRequest) {
       const [scan] = await db
@@ -10,7 +13,22 @@ export function createScan(db: Db) {
         .values({ canonicalUrl: new URL(request.url).origin })
         .returning();
       if (!scan) throw new Error('Scan insert returned no row');
-      return scan;
+
+      const availability = await check(scan.canonicalUrl);
+      if (availability.allowed) return scan;
+
+      const [failed] = await db
+        .update(schema.scans)
+        .set({
+          status: 'failed',
+          errorKind: availability.errorKind,
+          errorMessage: availability.errorMessage,
+          failedAt: new Date(),
+        })
+        .where(eq(schema.scans.id, scan.id))
+        .returning();
+      if (!failed) throw new Error('Scan update returned no row');
+      return failed;
     },
 
     async list() {

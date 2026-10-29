@@ -14,6 +14,8 @@
   "dependencies": {
     "@nullcommerce/db": "workspace:*",
     "@nullcommerce/shared": "workspace:*",
-    "hono": "^4.13.14"
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.14",
+    "robots-parser": "^3.0.1"
   }
 }
