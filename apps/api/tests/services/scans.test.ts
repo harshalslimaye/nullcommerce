@@ -130,6 +130,44 @@ describe('createScan().list', () => {
   });
 });
 
+describe('createScan().get', () => {
+  test('returns the saved scan with that id', async () => {
+    const service = createScan(db, { resolve: stay, check: allow });
+    const saved = await service.create({ url: 'https://example-watches.in' });
+
+    expect(await service.get(saved.id)).toEqual(saved);
+  });
+
+  test('returns only the scan asked for', async () => {
+    const service = createScan(db, { resolve: stay, check: allow });
+    await service.create({ url: 'https://other-store.in' });
+    const wanted = await service.create({ url: 'https://example-watches.in' });
+
+    expect(await service.get(wanted.id)).toEqual(wanted);
+  });
+
+  test('returns null when no scan has that id', async () => {
+    const service = createScan(db, { resolve: stay, check: allow });
+
+    expect(await service.get('11111111-1111-4111-8111-111111111111')).toBeNull();
+  });
+
+  test('returns a failed scan with its error', async () => {
+    const blocked = answer({
+      allowed: false,
+      errorKind: 'robots_disallowed',
+      errorMessage: 'Blocked.',
+    });
+    const service = createScan(db, { resolve: stay, check: blocked });
+    const failed = await service.create({ url: 'https://example-watches.in' });
+
+    expect(await service.get(failed.id)).toMatchObject({
+      status: 'failed',
+      errorKind: 'robots_disallowed',
+    });
+  });
+});
+
 describe('createScan().create reading the store in the background', () => {
   const india = { country: 'IN', language: 'en-IN', currency: 'INR' };
   const identity = {

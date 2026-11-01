@@ -102,6 +102,12 @@ export function createScan(
       return scan;
     },
 
+    // Null when no scan has this id.
+    async get(id: string) {
+      const [scan] = await db.select().from(schema.scans).where(eq(schema.scans.id, id));
+      return scan ?? null;
+    },
+
     async list() {
       return db.select().from(schema.scans);
     },
