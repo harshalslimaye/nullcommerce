@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  defaultTop,
-  listTemplatesQuerySchema,
-  maxTop,
-  parseTemplateFilter,
-} from '../../src/schemas/template-filter';
+import { defaultTop, maxTop } from '../../src/schemas/odata';
+import { listTemplatesQuerySchema, parseTemplateFilter } from '../../src/schemas/template-filter';
 
 const filters = (input: string) => {
   const parsed = parseTemplateFilter(input);
