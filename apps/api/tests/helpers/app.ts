@@ -3,8 +3,10 @@ import { createApp } from '../../src/app';
 import type { ScanService } from '../../src/services/scans';
 
 // A service that echoes the request back as a saved scan, so route tests need no database.
+export const stubScanId = '00000000-0000-0000-0000-000000000000';
+
 const stubScan = (request: CreateScanRequest) => ({
-  id: '00000000-0000-0000-0000-000000000000',
+  id: stubScanId,
   userId: null,
   canonicalUrl: new URL(request.url).origin,
   name: null,
@@ -18,6 +20,10 @@ const stubScan = (request: CreateScanRequest) => ({
 });
 
 export const stubScanService: ScanService = {
+  async get(id: string) {
+    return id === stubScanId ? stubScan({ url: 'https://example-watches.in' }) : null;
+  },
+
   async list() {
     return [stubScan({ url: 'https://example-watches.in' })];
   },

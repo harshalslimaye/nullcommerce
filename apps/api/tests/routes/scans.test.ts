@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from '../../src/app';
-import { stubApp, stubScanService } from '../helpers/app';
+import { stubApp, stubScanId, stubScanService } from '../helpers/app';
 
 const app = stubApp();
 
@@ -26,6 +26,7 @@ describe('POST /scans', () => {
     const calls: unknown[] = [];
     const injected = createApp({
       list: stubScanService.list,
+      get: stubScanService.get,
       async create(request) {
         calls.push(request);
         return stubScanService.create({ url: 'https://from-service.example' });
@@ -72,5 +73,57 @@ describe('GET /scans', () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject([{ canonicalUrl: 'https://example-watches.in' }]);
+  });
+});
+
+describe('GET /scans/:id', () => {
+  test('returns the scan with that id', async () => {
+    const res = await app.request(`/rest/v01/scans/${stubScanId}`);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: stubScanId,
+      canonicalUrl: 'https://example-watches.in',
+    });
+  });
+
+  test('passes the id to the injected service', async () => {
+    const ids: string[] = [];
+    const injected = createApp({
+      ...stubScanService,
+      async get(requested) {
+        ids.push(requested);
+        return null;
+      },
+    });
+    const id = '11111111-1111-4111-8111-111111111111';
+
+    await injected.request(`/rest/v01/scans/${id}`);
+
+    expect(ids).toEqual([id]);
+  });
+
+  test('responds not found when no scan has that id', async () => {
+    const res = await app.request('/rest/v01/scans/11111111-1111-4111-8111-111111111111');
+
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'not_found' });
+  });
+
+  test('rejects an id that is not a UUID without asking the service', async () => {
+    let asked = false;
+    const injected = createApp({
+      ...stubScanService,
+      async get() {
+        asked = true;
+        return null;
+      },
+    });
+
+    const res = await injected.request('/rest/v01/scans/abc');
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'invalid_request' });
+    expect(asked).toBe(false);
   });
 });

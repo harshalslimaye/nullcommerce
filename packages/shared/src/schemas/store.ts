@@ -6,6 +6,12 @@ export const createScanRequestSchema = z.strictObject({
   url: z.url({ protocol: /^https?$/ }),
 });
 
+// The path parameters of fetching one scan. A malformed id is rejected here rather than reaching
+// the database, which cannot cast it to a uuid.
+export const scanIdParamSchema = z.strictObject({
+  id: z.uuid(),
+});
+
 export const categoryRoles = ['core', 'secondary'] as const;
 
 // Whole units of the currency (rupees for INR), rounded: the price a shopper pays today for a
