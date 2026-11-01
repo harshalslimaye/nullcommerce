@@ -15,6 +15,13 @@
       "when": 1793154130748,
       "tag": "0001_slimy_machine_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793506758697,
+      "tag": "0002_purple_dagger",
+      "breakpoints": true
     }
   ]
 }

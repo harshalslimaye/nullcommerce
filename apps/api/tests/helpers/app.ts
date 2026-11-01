@@ -1,6 +1,7 @@
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
 import type { ScanService } from '../../src/services/scans';
+import type { TemplateService } from '../../src/services/templates';
 
 // A service that echoes the request back as a saved scan, so route tests need no database.
 export const stubScanId = '00000000-0000-0000-0000-000000000000';
@@ -33,4 +34,13 @@ export const stubScanService: ScanService = {
   },
 };
 
-export const stubApp = () => createApp(stubScanService);
+// A service that returns no templates, so route tests need no database.
+export const stubTemplateService: TemplateService = {
+  async list() {
+    return [];
+  },
+};
+
+export const stubServices = { scans: stubScanService, templates: stubTemplateService };
+
+export const stubApp = () => createApp(stubServices);

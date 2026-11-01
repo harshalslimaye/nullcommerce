@@ -3,6 +3,7 @@ import { createDb } from '@nullcommerce/db';
 import { createApp } from './app';
 import { createAgentRunner } from './lib/run';
 import { createScan } from './services/scans';
+import { createTemplates } from './services/templates';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 
@@ -21,5 +22,5 @@ const runAgents = process.env.AI_TOKEN
 
 export default {
   port: Number(process.env.PORT ?? 3000),
-  fetch: createApp(createScan(db, { runAgents })).fetch,
+  fetch: createApp({ scans: createScan(db, { runAgents }), templates: createTemplates(db) }).fetch,
 };
