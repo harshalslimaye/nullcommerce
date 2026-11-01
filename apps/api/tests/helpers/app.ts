@@ -1,5 +1,6 @@
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
+import type { ReviewService } from '../../src/services/reviews';
 import type { ScanService } from '../../src/services/scans';
 import type { TemplateService } from '../../src/services/templates';
 
@@ -41,6 +42,21 @@ export const stubTemplateService: TemplateService = {
   },
 };
 
-export const stubServices = { scans: stubScanService, templates: stubTemplateService };
+// A service that returns no reviews, so route tests need no database.
+export const stubReviewService: ReviewService = {
+  async list() {
+    return [];
+  },
+
+  async pick() {
+    return [];
+  },
+};
+
+export const stubServices = {
+  reviews: stubReviewService,
+  scans: stubScanService,
+  templates: stubTemplateService,
+};
 
 export const stubApp = () => createApp(stubServices);

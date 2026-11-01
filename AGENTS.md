@@ -66,11 +66,12 @@ packages/db/
 
 ## Project status
 
-Early build. The monorepo, tooling and database are set up. The database has two tables, `scans` and `templates` (a library of shopper identities that a later per-scan persona will reference). The API serves, under `/rest/v01`:
+Early build. The monorepo, tooling and database are set up. The database has three tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference) and `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences). The API serves, under `/rest/v01`:
 
 - `GET /health`
 - `GET /scans`, `GET /scans/:id` and `POST /scans`
 - `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`) and paged with `$top` (default 100, at most 1000) and `$skip`
+- `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
 
 ## Commands
 
