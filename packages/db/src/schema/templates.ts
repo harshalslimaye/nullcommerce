@@ -1,6 +1,6 @@
 import { genders, incomeLevels, maritalStatuses } from '@nullcommerce/shared';
 import { sql } from 'drizzle-orm';
-import { check, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
 // A global library of shopper identities: not tied to a scan or a user, so no foreign keys.
 export const templates = pgTable(
@@ -18,6 +18,8 @@ export const templates = pgTable(
     source: text('source').notNull(),
   },
   (table) => [
+    // Matches the order GET /templates pages in, so a page needs no sort.
+    index('templates_age_id_idx').on(table.age, table.id),
     check('templates_age_check', sql`${table.age} >= 18`),
     check('templates_children_check', sql`${table.children} >= 0`),
     check('templates_gender_check', sql`${table.gender} in ('female', 'male')`),

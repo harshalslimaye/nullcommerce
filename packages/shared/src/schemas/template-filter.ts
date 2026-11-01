@@ -112,12 +112,22 @@ export function parseTemplateFilter(input: string): ParsedFilter {
   return { ok: true, filters };
 }
 
-// The query parameters of listing templates. Only OData's $filter is supported; any other
-// parameter is rejected rather than silently ignored.
+// A page is at most this many templates, so no request can ask for the whole library at once.
+export const defaultTop = 100;
+export const maxTop = 1000;
+
+const wholeNumber = /^\d+$/;
+
+// The query parameters of listing templates. Only OData's $filter, $top and $skip are supported; any
+// other parameter is rejected rather than silently ignored.
 export const listTemplatesQuerySchema = z
   .strictObject({
     // biome-ignore lint/style/useNamingConvention: OData names its query options with a leading $
     $filter: z.string().max(1000).optional(),
+    // biome-ignore lint/style/useNamingConvention: OData names its query options with a leading $
+    $top: z.string().optional(),
+    // biome-ignore lint/style/useNamingConvention: OData names its query options with a leading $
+    $skip: z.string().optional(),
   })
   .transform((query, ctx) => {
     const parsed = parseTemplateFilter(query.$filter ?? '');
@@ -126,8 +136,35 @@ export const listTemplatesQuerySchema = z
       return z.NEVER;
     }
 
-    return { filters: parsed.filters };
+    let top = defaultTop;
+    if (query.$top !== undefined) {
+      top = wholeNumber.test(query.$top) ? Number(query.$top) : -1;
+      if (top < 0 || top > maxTop) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `$top must be a whole number from 0 to ${maxTop}`,
+          path: ['$top'],
+        });
+        return z.NEVER;
+      }
+    }
+
+    let skip = 0;
+    if (query.$skip !== undefined) {
+      skip = wholeNumber.test(query.$skip) ? Number(query.$skip) : -1;
+      if (!Number.isSafeInteger(skip) || skip < 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: '$skip must be a whole number, 0 or more',
+          path: ['$skip'],
+        });
+        return z.NEVER;
+      }
+    }
+
+    return { filters: parsed.filters, top, skip };
   });
 
-// What the service receives: the comparisons from $filter, all of which must hold.
-export type ListTemplatesQuery = { filters: TemplateFilter[] };
+// What the service receives: the comparisons from $filter, all of which must hold, and the page to
+// return: at most `top` templates after skipping the first `skip`.
+export type ListTemplatesQuery = { filters: TemplateFilter[]; top: number; skip: number };

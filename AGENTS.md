@@ -2,6 +2,10 @@
 
 Guidance for coding agents (and humans) working in this repository.
 
+## Note
+
+DON'T READ personas-titled.jsonl directly. It has 200000+ rows, it'll exhaust my tokens
+
 ## What Null Commerce is
 
 Null Commerce helps online store owners see their store the way their shoppers do, and find out why people leave without buying. It sends fictional shoppers through a merchant's real store and reports which products they nearly bought, why they didn't, and what the merchant could fix.
@@ -66,7 +70,7 @@ Early build. The monorepo, tooling and database are set up. The database has two
 
 - `GET /health`
 - `GET /scans`, `GET /scans/:id` and `POST /scans`
-- `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`)
+- `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`) and paged with `$top` (default 100, at most 1000) and `$skip`
 
 ## Commands
 
@@ -84,6 +88,7 @@ All commands run from the repo root.
 - `bun run db:up` / `bun run db:down`: start or stop Postgres 18 in Docker
 - `bun run db:generate`: generate a migration from schema changes
 - `bun run db:migrate`: apply migrations
+- `bun run db:load-templates <file> [--source <name>] [--dry-run]`: load a JSON Lines persona dataset into `templates` (age 18 to 80 only). Safe to re-run. Use `--dry-run` first; it prints counts only
 
 Single test file: `cd apps/api && bun test tests/routes/health.test.ts`. Filter by test name with `bun test -t "responds with ok"`.
 

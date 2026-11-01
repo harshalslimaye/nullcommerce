@@ -1,0 +1,1 @@
+CREATE INDEX "templates_age_id_idx" ON "templates" USING btree ("age","id");
