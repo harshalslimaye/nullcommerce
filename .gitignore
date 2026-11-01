@@ -147,3 +147,6 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Persona dataset (40 MB), loaded into templates but not committed
+personas-titled.jsonl
