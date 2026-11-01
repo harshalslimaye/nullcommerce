@@ -45,8 +45,13 @@ beforeEach(async () => {
 
 afterAll(() => db.$client.end());
 
-const ages = async (filters: ListTemplatesQuery['filters']) =>
-  (await createTemplates(db).list({ filters })).map((template) => template.age);
+const ages = async (
+  filters: ListTemplatesQuery['filters'],
+  page: Partial<ListTemplatesQuery> = {},
+) =>
+  (await createTemplates(db).list({ filters, top: 100, skip: 0, ...page })).map(
+    (template) => template.age,
+  );
 
 const age = (operator: ComparisonOperator, value: number): TemplateFilter => ({
   field: 'age',
@@ -65,7 +70,7 @@ describe('createTemplates().list', () => {
   });
 
   test('returns the saved fields', async () => {
-    const [first] = await createTemplates(db).list({ filters: [age('le', 25)] });
+    const [first] = await createTemplates(db).list({ filters: [age('le', 25)], top: 100, skip: 0 });
 
     expect(first).toMatchObject(young);
     expect(first?.id).toBeString();
@@ -74,7 +79,7 @@ describe('createTemplates().list', () => {
   test('orders templates of the same age by id', async () => {
     await db.insert(schema.templates).values([middle, middle]);
 
-    const rows = await createTemplates(db).list({ filters: [age('eq', 40)] });
+    const rows = await createTemplates(db).list({ filters: [age('eq', 40)], top: 100, skip: 0 });
     const ids = rows.map((row) => row.id);
 
     expect(ids).toHaveLength(3);
@@ -121,5 +126,35 @@ describe('createTemplates().list', () => {
   test('returns an empty array when nothing matches', async () => {
     expect(await ages([age('gt', 80)])).toEqual([]);
     expect(await ages([age('ge', 50), age('le', 30)])).toEqual([]);
+  });
+
+  test('returns at most top templates', async () => {
+    expect(await ages([], { top: 2 })).toEqual([25, 40]);
+    expect(await ages([], { top: 0 })).toEqual([]);
+  });
+
+  test('skips the first skip templates', async () => {
+    expect(await ages([], { skip: 1 })).toEqual([40, 70]);
+    expect(await ages([], { skip: 3 })).toEqual([]);
+  });
+
+  test('combines top and skip into a page', async () => {
+    expect(await ages([], { top: 1, skip: 1 })).toEqual([40]);
+  });
+
+  test('pages through a filtered set without overlap or gaps, even for equal ages', async () => {
+    await db.insert(schema.templates).values([middle, middle, middle, middle]);
+    const service = createTemplates(db);
+    const filters = [age('ge', 40)];
+
+    const seen: string[] = [];
+    for (let skip = 0; skip < 10; skip += 2) {
+      const page = await service.list({ filters, top: 2, skip });
+      seen.push(...page.map((row) => row.id));
+    }
+    const everything = await service.list({ filters, top: 100, skip: 0 });
+
+    expect(seen).toEqual(everything.map((row) => row.id));
+    expect(new Set(seen).size).toBe(6);
   });
 });

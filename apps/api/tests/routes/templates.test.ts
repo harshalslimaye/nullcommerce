@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { ListTemplatesQuery } from '@nullcommerce/shared';
+import { defaultTop, type ListTemplatesQuery, maxTop } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
 import { stubApp, stubServices } from '../helpers/app';
 
@@ -37,7 +37,9 @@ describe('GET /templates', () => {
     await app.request(path);
     await app.request(`${path}?$filter=`);
 
-    expect(queries).toEqual([{ filters: [] }, { filters: [] }]);
+    const everything = { filters: [], top: defaultTop, skip: 0 };
+
+    expect(queries).toEqual([everything, everything]);
   });
 
   test('passes the parsed $filter to the service', async () => {
@@ -57,6 +59,8 @@ describe('GET /templates', () => {
           { field: 'gender', operator: 'eq', value: 'female' },
           { field: 'incomeLevel', operator: 'eq', value: 'upper_middle' },
         ],
+        top: defaultTop,
+        skip: 0,
       },
     ]);
   });
@@ -67,12 +71,31 @@ describe('GET /templates', () => {
     const res = await app.request(`${path}?$filter=age%20ge%2025`);
 
     expect(res.status).toBe(200);
-    expect(queries).toEqual([{ filters: [{ field: 'age', operator: 'ge', value: 25 }] }]);
+    expect(queries).toEqual([
+      { filters: [{ field: 'age', operator: 'ge', value: 25 }], top: defaultTop, skip: 0 },
+    ]);
+  });
+
+  test('passes $top and $skip to the service', async () => {
+    const { app, queries } = recordingApp();
+
+    await app.request(`${path}?$top=25&$skip=50`);
+    await app.request(`${path}?$filter=${encodeURIComponent('age ge 30')}&$top=0`);
+
+    expect(queries).toMatchObject([
+      { filters: [], top: 25, skip: 50 },
+      { filters: [{ field: 'age' }], top: 0, skip: 0 },
+    ]);
   });
 
   test.each([
     ['an unknown parameter', 'city=Pune'],
-    ['an unsupported OData option', '$top=5'],
+    ['an unsupported OData option', '$orderby=age'],
+    ['a $top above the maximum', `$top=${maxTop + 1}`],
+    ['a negative $top', '$top=-1'],
+    ['a $top that is not a number', '$top=abc'],
+    ['a negative $skip', '$skip=-5'],
+    ['a $skip that is not a number', '$skip=1.5'],
     ['an unknown property', `$filter=${encodeURIComponent('height gt 3')}`],
     ['a value that is not a whole number', `$filter=${encodeURIComponent('age ge 25.5')}`],
     ['an unknown enum value', `$filter=${encodeURIComponent("gender eq 'robot'")}`],

@@ -21,13 +21,16 @@ const condition = ({ field, operator, value }: TemplateFilter) =>
 // The library of shopper templates. Read-only: templates are not changed through the API.
 export function createTemplates(db: Db) {
   return {
-    // Every template matching all the comparisons given, youngest first. With none, every template.
-    async list({ filters }: ListTemplatesQuery) {
+    // One page of the templates matching all the comparisons given, youngest first. The order is
+    // total (age, then id), so pages neither overlap nor skip a template.
+    async list({ filters, top, skip }: ListTemplatesQuery) {
       return db
         .select()
         .from(templates)
         .where(and(...filters.map(condition)))
-        .orderBy(asc(templates.age), asc(templates.id));
+        .orderBy(asc(templates.age), asc(templates.id))
+        .limit(top)
+        .offset(skip);
     },
   };
 }

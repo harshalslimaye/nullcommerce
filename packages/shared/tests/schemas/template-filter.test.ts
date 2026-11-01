@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { listTemplatesQuerySchema, parseTemplateFilter } from '../../src/schemas/template-filter';
+import {
+  defaultTop,
+  listTemplatesQuerySchema,
+  maxTop,
+  parseTemplateFilter,
+} from '../../src/schemas/template-filter';
 
 const filters = (input: string) => {
   const parsed = parseTemplateFilter(input);
@@ -111,9 +116,11 @@ describe('parseTemplateFilter', () => {
 describe('listTemplatesQuerySchema', () => {
   const filterParam = '$filter';
   const topParam = '$top';
+  const skipParam = '$skip';
+  const orderbyParam = '$orderby';
 
-  test('accepts an empty query', () => {
-    expect(listTemplatesQuerySchema.parse({})).toEqual({ filters: [] });
+  test('accepts an empty query, with the default page', () => {
+    expect(listTemplatesQuerySchema.parse({})).toEqual({ filters: [], top: defaultTop, skip: 0 });
   });
 
   test('parses $filter into filters', () => {
@@ -127,6 +134,38 @@ describe('listTemplatesQuerySchema', () => {
     ]);
   });
 
+  test('parses $top and $skip into numbers', () => {
+    const query = listTemplatesQuerySchema.parse({ [topParam]: '25', [skipParam]: '50' });
+
+    expect(query).toMatchObject({ top: 25, skip: 50 });
+  });
+
+  test('accepts $top of 0 and of the maximum', () => {
+    expect(listTemplatesQuerySchema.parse({ [topParam]: '0' }).top).toBe(0);
+    expect(listTemplatesQuerySchema.parse({ [topParam]: String(maxTop) }).top).toBe(maxTop);
+  });
+
+  test('rejects a $top above the maximum', () => {
+    const result = listTemplatesQuerySchema.safeParse({ [topParam]: String(maxTop + 1) });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['$top']);
+  });
+
+  test('rejects a $top or $skip that is not a whole number', () => {
+    for (const value of ['-1', '1.5', 'abc', '', ' 5', '1e3']) {
+      expect(listTemplatesQuerySchema.safeParse({ [topParam]: value }).success).toBe(false);
+      expect(listTemplatesQuerySchema.safeParse({ [skipParam]: value }).success).toBe(false);
+    }
+  });
+
+  test('rejects a $skip too large to be a safe integer', () => {
+    const result = listTemplatesQuerySchema.safeParse({ [skipParam]: '9'.repeat(30) });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['$skip']);
+  });
+
   test('reports a bad expression against $filter', () => {
     const result = listTemplatesQuerySchema.safeParse({ [filterParam]: 'height gt 3' });
 
@@ -136,6 +175,6 @@ describe('listTemplatesQuerySchema', () => {
 
   test('rejects any other parameter', () => {
     expect(listTemplatesQuerySchema.safeParse({ minAge: '25' }).success).toBe(false);
-    expect(listTemplatesQuerySchema.safeParse({ [topParam]: '5' }).success).toBe(false);
+    expect(listTemplatesQuerySchema.safeParse({ [orderbyParam]: 'age' }).success).toBe(false);
   });
 });

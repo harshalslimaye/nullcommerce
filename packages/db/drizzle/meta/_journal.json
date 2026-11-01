@@ -22,6 +22,13 @@
       "when": 1793506758697,
       "tag": "0002_purple_dagger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793516527012,
+      "tag": "0003_unique_bushwacker",
+      "breakpoints": true
     }
   ]
 }

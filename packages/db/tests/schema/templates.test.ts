@@ -107,4 +107,12 @@ describe('templates', () => {
       'templates_occupation_check',
     );
   });
+
+  test('has an index matching the order templates are listed in', async () => {
+    const rows = await db.execute<{ indexdef: string }>(
+      sql`select indexdef from pg_indexes where tablename = 'templates' and indexname = 'templates_age_id_idx'`,
+    );
+
+    expect(rows[0]?.indexdef).toContain('(age, id)');
+  });
 });
