@@ -62,7 +62,11 @@ packages/db/
 
 ## Project status
 
-Early scaffold. The monorepo, tooling and database are set up, and the API has a single `GET /health` route. The database schema has no tables yet.
+Early build. The monorepo, tooling and database are set up. The database has two tables, `scans` and `templates` (a library of shopper identities that a later per-scan persona will reference). The API serves, under `/rest/v01`:
+
+- `GET /health`
+- `GET /scans`, `GET /scans/:id` and `POST /scans`
+- `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`)
 
 ## Commands
 

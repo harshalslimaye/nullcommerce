@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from '../../src/app';
-import { stubApp, stubScanId, stubScanService } from '../helpers/app';
+import { stubApp, stubScanId, stubScanService, stubServices } from '../helpers/app';
 
 const app = stubApp();
 
@@ -25,11 +25,14 @@ describe('POST /scans', () => {
   test('passes the parsed request to the injected service and returns its result', async () => {
     const calls: unknown[] = [];
     const injected = createApp({
-      list: stubScanService.list,
-      get: stubScanService.get,
-      async create(request) {
-        calls.push(request);
-        return stubScanService.create({ url: 'https://from-service.example' });
+      ...stubServices,
+      scans: {
+        list: stubScanService.list,
+        get: stubScanService.get,
+        async create(request) {
+          calls.push(request);
+          return stubScanService.create({ url: 'https://from-service.example' });
+        },
       },
     });
 
@@ -90,10 +93,13 @@ describe('GET /scans/:id', () => {
   test('passes the id to the injected service', async () => {
     const ids: string[] = [];
     const injected = createApp({
-      ...stubScanService,
-      async get(requested) {
-        ids.push(requested);
-        return null;
+      ...stubServices,
+      scans: {
+        ...stubScanService,
+        async get(requested) {
+          ids.push(requested);
+          return null;
+        },
       },
     });
     const id = '11111111-1111-4111-8111-111111111111';
@@ -113,10 +119,13 @@ describe('GET /scans/:id', () => {
   test('rejects an id that is not a UUID without asking the service', async () => {
     let asked = false;
     const injected = createApp({
-      ...stubScanService,
-      async get() {
-        asked = true;
-        return null;
+      ...stubServices,
+      scans: {
+        ...stubScanService,
+        async get() {
+          asked = true;
+          return null;
+        },
       },
     });
 

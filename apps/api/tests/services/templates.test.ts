@@ -1,0 +1,125 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { type Db, schema } from '@nullcommerce/db';
+import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
+import type { ComparisonOperator, ListTemplatesQuery, TemplateFilter } from '@nullcommerce/shared';
+import { createTemplates } from '../../src/services/templates';
+
+const base = {
+  gender: 'female',
+  occupation: 'Graphic designers',
+  maritalStatus: 'married',
+  children: 1,
+  incomeLevel: 'middle',
+  source: 'test',
+} as const;
+
+// Three templates that differ on every filter, so each filter picks out a different subset.
+type NewTemplate = typeof schema.templates.$inferInsert;
+
+const young: NewTemplate = {
+  ...base,
+  age: 25,
+  gender: 'male',
+  maritalStatus: 'never_married',
+  children: 0,
+};
+const middle: NewTemplate = { ...base, age: 40, incomeLevel: 'upper_middle', children: 2 };
+const old: NewTemplate = {
+  ...base,
+  age: 70,
+  maritalStatus: 'widowed',
+  occupation: null,
+  children: 3,
+};
+
+let db: Db;
+
+beforeAll(async () => {
+  db = await setupTestDb();
+});
+
+beforeEach(async () => {
+  await resetTestDb(db);
+  await db.insert(schema.templates).values([old, young, middle]);
+});
+
+afterAll(() => db.$client.end());
+
+const ages = async (filters: ListTemplatesQuery['filters']) =>
+  (await createTemplates(db).list({ filters })).map((template) => template.age);
+
+const age = (operator: ComparisonOperator, value: number): TemplateFilter => ({
+  field: 'age',
+  operator,
+  value,
+});
+const children = (operator: ComparisonOperator, value: number): TemplateFilter => ({
+  field: 'children',
+  operator,
+  value,
+});
+
+describe('createTemplates().list', () => {
+  test('returns every template, youngest first, when no filter is given', async () => {
+    expect(await ages([])).toEqual([25, 40, 70]);
+  });
+
+  test('returns the saved fields', async () => {
+    const [first] = await createTemplates(db).list({ filters: [age('le', 25)] });
+
+    expect(first).toMatchObject(young);
+    expect(first?.id).toBeString();
+  });
+
+  test('orders templates of the same age by id', async () => {
+    await db.insert(schema.templates).values([middle, middle]);
+
+    const rows = await createTemplates(db).list({ filters: [age('eq', 40)] });
+    const ids = rows.map((row) => row.id);
+
+    expect(ids).toHaveLength(3);
+    expect(ids).toEqual([...ids].sort());
+  });
+
+  test('applies each comparison operator to a number', async () => {
+    expect(await ages([age('eq', 40)])).toEqual([40]);
+    expect(await ages([age('ne', 40)])).toEqual([25, 70]);
+    expect(await ages([age('gt', 40)])).toEqual([70]);
+    expect(await ages([age('ge', 40)])).toEqual([40, 70]);
+    expect(await ages([age('lt', 40)])).toEqual([25]);
+    expect(await ages([age('le', 40)])).toEqual([25, 40]);
+  });
+
+  test('filters by children', async () => {
+    expect(await ages([children('ge', 2)])).toEqual([40, 70]);
+    expect(await ages([children('le', 2)])).toEqual([25, 40]);
+  });
+
+  test('filters by gender', async () => {
+    expect(await ages([{ field: 'gender', operator: 'eq', value: 'male' }])).toEqual([25]);
+    expect(await ages([{ field: 'gender', operator: 'ne', value: 'male' }])).toEqual([40, 70]);
+  });
+
+  test('filters by marital status', async () => {
+    expect(await ages([{ field: 'maritalStatus', operator: 'eq', value: 'widowed' }])).toEqual([
+      70,
+    ]);
+  });
+
+  test('filters by income level', async () => {
+    expect(await ages([{ field: 'incomeLevel', operator: 'eq', value: 'upper_middle' }])).toEqual([
+      40,
+    ]);
+  });
+
+  test('combines comparisons with AND', async () => {
+    const female: TemplateFilter = { field: 'gender', operator: 'eq', value: 'female' };
+
+    expect(await ages([age('ge', 30), female, children('le', 2)])).toEqual([40]);
+  });
+
+  test('returns an empty array when nothing matches', async () => {
+    expect(await ages([age('gt', 80)])).toEqual([]);
+    expect(await ages([age('ge', 50), age('le', 30)])).toEqual([]);
+  });
+});
