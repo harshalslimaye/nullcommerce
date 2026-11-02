@@ -7,10 +7,7 @@ import {
   browsingBudgets,
   browsingTiers,
 } from '@nullcommerce/shared';
-
-// Returns a number in [0, 1), like Math.random. Pass the scan's seeded Faker so one run's draws
-// all come from the same seed.
-export type Random = () => number;
+import type { Random } from './random';
 
 export function pickBrowsingBudget(random: Random = Math.random): BrowsingBudget {
   const tier = browsingTiers[Math.floor(random() * browsingTiers.length)] as BrowsingTier;

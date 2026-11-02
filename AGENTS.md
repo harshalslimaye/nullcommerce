@@ -64,6 +64,12 @@ Decisions on how a simulated shopper's details are chosen. Anything not listed h
 - **The v1 mission has exactly six fields:** `product_interest`, `budget` (`min`, `max`, `currency`), `needed_within_days`, `product_preferences`, `constraints` and `must_confirm`. There is no reason-for-buying field (gift, replacement, upgrade, treat) or gift recipient in v1, even though "How it works" mentions them.
 - **`product_interest` is the name of one of the scan's categories** (`scan.profile.categories`, see `categorySchema` in `packages/shared/src/schemas/store.ts`), picked at random in code, never by a model. So the shopper only ever looks for something the store was seen to sell. It is as specific as the category (e.g. "Watches"), and is not narrowed to a single product in v1.
 - **`budget` comes from that category's `priceRange` and the persona's `income_level`,** worked out in code. The range is split into five bands on a log scale, one per income level from `low` (cheapest) to `high`, and the budget is the persona's band. There is no random shift, so the budget always lies within the category's range. Amounts are rounded to two significant figures, and `currency` is the scan's `market.currency`.
+- **`must_confirm` holds only product-agnostic checks,** from this fixed list, grouped for reports. Anything about the product itself (size, material, specs) belongs in `constraints`. Payment is covered by `payment_preference`, not here.
+  - `pricing_and_availability`: `shipping_cost`, `discount_validity`, `stock_availability`
+  - `delivery_and_fulfillment`: `delivery_date`, `shipping_method`, `tracking`
+  - `returns_and_after_sales`: `returns_policy`, `exchange_policy`, `cancellation_policy`
+  - `trust_and_credibility`: `reviews`, `customer_photos`, `seller_reputation`
+  - `customer_service`: `customer_support`
 
 ## Git and commits
 
