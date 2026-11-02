@@ -66,12 +66,13 @@ packages/db/
 
 ## Project status
 
-Early build. The monorepo, tooling and database are set up. The database has three tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference) and `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences). The API serves, under `/rest/v01`:
+Early build. The monorepo, tooling and database are set up. The database has five tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data). The API serves, under `/rest/v01`:
 
 - `GET /health`
 - `GET /scans`, `GET /scans/:id` and `POST /scans`
 - `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`) and paged with `$top` (default 100, at most 1000) and `$skip`
 - `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
+- `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
 
 ## Commands
 
@@ -90,6 +91,7 @@ All commands run from the repo root.
 - `bun run db:generate`: generate a migration from schema changes
 - `bun run db:migrate`: apply migrations
 - `bun run db:load-templates <file> [--source <name>] [--dry-run]`: load a JSON Lines persona dataset into `templates` (age 18 to 80 only). Safe to re-run. Use `--dry-run` first; it prints counts only
+- `bun run db:load-payment-methods <file> [--dry-run]`: load the payment methods seed file (`packages/db/data/payment-methods.json`) into `countries` and `payment_methods`. Safe to re-run. Use `--dry-run` first; it prints counts only
 
 Single test file: `cd apps/api && bun test tests/routes/health.test.ts`. Filter by test name with `bun test -t "responds with ok"`.
 

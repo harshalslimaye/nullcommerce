@@ -1,0 +1,14 @@
+info:
+  name: List payment methods
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{prefix}}/payment-methods"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

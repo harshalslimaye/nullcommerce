@@ -1,5 +1,6 @@
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
+import type { PaymentMethodService } from '../../src/services/payment-methods';
 import type { ReviewService } from '../../src/services/reviews';
 import type { ScanService } from '../../src/services/scans';
 import type { TemplateService } from '../../src/services/templates';
@@ -53,7 +54,19 @@ export const stubReviewService: ReviewService = {
   },
 };
 
+// A service that returns no payment methods, so route tests need no database.
+export const stubPaymentMethodService: PaymentMethodService = {
+  async list() {
+    return [];
+  },
+
+  async forCountry() {
+    return { basis: 'none', methods: [] };
+  },
+};
+
 export const stubServices = {
+  paymentMethods: stubPaymentMethodService,
   reviews: stubReviewService,
   scans: stubScanService,
   templates: stubTemplateService,

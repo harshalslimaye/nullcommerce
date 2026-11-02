@@ -1,0 +1,514 @@
+{
+  "id": "771de295-6338-4c1c-af3f-1795ce87eaaf",
+  "prevId": "1a6ecde2-a7fe-47ae-9ea7-e992bf30d2db",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.countries": {
+      "name": "countries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iso": {
+          "name": "iso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_methods_basis": {
+          "name": "payment_methods_basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "countries_iso_key": {
+          "name": "countries_iso_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "iso"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "countries_iso_check": {
+          "name": "countries_iso_check",
+          "value": "\"countries\".\"iso\" ~ '^[A-Z]{2}$'"
+        },
+        "countries_name_check": {
+          "name": "countries_name_check",
+          "value": "length(trim(\"countries\".\"name\")) > 0"
+        },
+        "countries_payment_methods_basis_check": {
+          "name": "countries_payment_methods_basis_check",
+          "value": "\"countries\".\"payment_methods_basis\" in ('specific', 'generic_fallback', 'none')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payment_methods": {
+      "name": "payment_methods",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "country_id": {
+          "name": "country_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "branded": {
+          "name": "branded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_methods_country_id_countries_id_fk": {
+          "name": "payment_methods_country_id_countries_id_fk",
+          "tableFrom": "payment_methods",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "country_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_methods_country_code_key": {
+          "name": "payment_methods_country_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "country_id",
+            "code"
+          ]
+        },
+        "payment_methods_country_position_key": {
+          "name": "payment_methods_country_position_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "country_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "payment_methods_code_check": {
+          "name": "payment_methods_code_check",
+          "value": "\"payment_methods\".\"code\" ~ '^[a-z0-9]+(_[a-z0-9]+)*$'"
+        },
+        "payment_methods_type_check": {
+          "name": "payment_methods_type_check",
+          "value": "\"payment_methods\".\"type\" in ('card', 'realtime_bank', 'wallet', 'bank_transfer', 'net_banking', 'cash_on_delivery', 'bnpl', 'cash_voucher', 'invoice', 'bank_debit')"
+        },
+        "payment_methods_label_check": {
+          "name": "payment_methods_label_check",
+          "value": "length(trim(\"payment_methods\".\"label\")) > 0"
+        },
+        "payment_methods_position_check": {
+          "name": "payment_methods_position_check",
+          "value": "\"payment_methods\".\"position\" >= 1"
+        },
+        "payment_methods_source_check": {
+          "name": "payment_methods_source_check",
+          "value": "length(trim(\"payment_methods\".\"source\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reviews": {
+      "name": "reviews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sentiment": {
+          "name": "sentiment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reviews_sentiment_category_idx": {
+          "name": "reviews_sentiment_category_idx",
+          "columns": [
+            {
+              "expression": "sentiment",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reviews_text_check": {
+          "name": "reviews_text_check",
+          "value": "length(trim(\"reviews\".\"text\")) > 0 and length(\"reviews\".\"text\") <= 2000"
+        },
+        "reviews_category_check": {
+          "name": "reviews_category_check",
+          "value": "\"reviews\".\"category\" is null or \"reviews\".\"category\" ~ '^[a-z]+(_[a-z]+)*$'"
+        },
+        "reviews_sentiment_check": {
+          "name": "reviews_sentiment_check",
+          "value": "\"reviews\".\"sentiment\" in ('negative', 'neutral', 'positive')"
+        },
+        "reviews_source_check": {
+          "name": "reviews_source_check",
+          "value": "length(trim(\"reviews\".\"source\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.scans": {
+      "name": "scans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "canonical_url": {
+          "name": "canonical_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'loading'"
+        },
+        "profile": {
+          "name": "profile",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profiled_at": {
+          "name": "profiled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_kind": {
+          "name": "error_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "scans_user_id_idx": {
+          "name": "scans_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "scans_canonical_url_idx": {
+          "name": "scans_canonical_url_idx",
+          "columns": [
+            {
+              "expression": "canonical_url",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "scans_status_check": {
+          "name": "scans_status_check",
+          "value": "\"scans\".\"status\" in ('loading', 'ready', 'failed')"
+        },
+        "scans_ready_has_profile": {
+          "name": "scans_ready_has_profile",
+          "value": "\"scans\".\"status\" <> 'ready' or \"scans\".\"profile\" is not null"
+        },
+        "scans_failed_has_error": {
+          "name": "scans_failed_has_error",
+          "value": "\"scans\".\"status\" <> 'failed' or (\"scans\".\"error_kind\" is not null and \"scans\".\"failed_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.templates": {
+      "name": "templates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "age": {
+          "name": "age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gender": {
+          "name": "gender",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occupation": {
+          "name": "occupation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "marital_status": {
+          "name": "marital_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "children": {
+          "name": "children",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "income_level": {
+          "name": "income_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "templates_age_id_idx": {
+          "name": "templates_age_id_idx",
+          "columns": [
+            {
+              "expression": "age",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "templates_age_check": {
+          "name": "templates_age_check",
+          "value": "\"templates\".\"age\" >= 18"
+        },
+        "templates_children_check": {
+          "name": "templates_children_check",
+          "value": "\"templates\".\"children\" >= 0"
+        },
+        "templates_gender_check": {
+          "name": "templates_gender_check",
+          "value": "\"templates\".\"gender\" in ('female', 'male')"
+        },
+        "templates_marital_status_check": {
+          "name": "templates_marital_status_check",
+          "value": "\"templates\".\"marital_status\" in ('married', 'separated', 'divorced', 'widowed', 'never_married')"
+        },
+        "templates_income_level_check": {
+          "name": "templates_income_level_check",
+          "value": "\"templates\".\"income_level\" in ('low', 'lower_middle', 'middle', 'upper_middle', 'high')"
+        },
+        "templates_source_check": {
+          "name": "templates_source_check",
+          "value": "length(trim(\"templates\".\"source\")) > 0"
+        },
+        "templates_occupation_check": {
+          "name": "templates_occupation_check",
+          "value": "\"templates\".\"occupation\" is null or (length(trim(\"templates\".\"occupation\")) > 0 and \"templates\".\"occupation\" <> 'none')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
