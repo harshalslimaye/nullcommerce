@@ -1,0 +1,1661 @@
+{
+  "source": "heuristic, unverified",
+  "note": "Candidate payment methods per country, roughly ordered by plausibility. Not market shares, preference rankings or proof that a store or country supports a method: never present them as data, and never use the order as weights. A method that is not branded has no single logo, so a shopper can rarely confirm it.",
+  "methods": {
+    "debit_card": {
+      "type": "card",
+      "label": "Debit card",
+      "branded": false
+    },
+    "credit_card": {
+      "type": "card",
+      "label": "Credit card",
+      "branded": false
+    },
+    "bank_transfer": {
+      "type": "bank_transfer",
+      "label": "Bank transfer",
+      "branded": false
+    },
+    "net_banking": {
+      "type": "net_banking",
+      "label": "Net banking",
+      "branded": false
+    },
+    "realtime_bank": {
+      "type": "realtime_bank",
+      "label": "Bank QR payment",
+      "branded": false
+    },
+    "wallet": {
+      "type": "wallet",
+      "label": "Mobile wallet",
+      "branded": false
+    },
+    "cash_on_delivery": {
+      "type": "cash_on_delivery",
+      "label": "Cash on delivery",
+      "branded": false
+    },
+    "bnpl": {
+      "type": "bnpl",
+      "label": "Buy now, pay later",
+      "branded": false
+    },
+    "cash_voucher": {
+      "type": "cash_voucher",
+      "label": "Cash voucher",
+      "branded": false
+    },
+    "invoice": {
+      "type": "invoice",
+      "label": "Invoice",
+      "branded": false
+    },
+    "bank_debit": {
+      "type": "bank_debit",
+      "label": "Bank debit",
+      "branded": false
+    },
+    "afterpay": {
+      "type": "bnpl",
+      "label": "Afterpay",
+      "branded": true
+    },
+    "airtel_money": {
+      "type": "wallet",
+      "label": "Airtel Money",
+      "branded": true
+    },
+    "alipay": {
+      "type": "wallet",
+      "label": "Alipay",
+      "branded": true
+    },
+    "alipay_hk": {
+      "type": "wallet",
+      "label": "AlipayHK",
+      "branded": true
+    },
+    "apple_pay": {
+      "type": "wallet",
+      "label": "Apple Pay",
+      "branded": true
+    },
+    "bakong": {
+      "type": "realtime_bank",
+      "label": "Bakong",
+      "branded": true
+    },
+    "bancontact": {
+      "type": "card",
+      "label": "Bancontact",
+      "branded": true
+    },
+    "benefitpay": {
+      "type": "wallet",
+      "label": "BenefitPay",
+      "branded": true
+    },
+    "bit_il": {
+      "type": "wallet",
+      "label": "bit",
+      "branded": true
+    },
+    "bizum": {
+      "type": "realtime_bank",
+      "label": "Bizum",
+      "branded": true
+    },
+    "bkash": {
+      "type": "wallet",
+      "label": "bKash",
+      "branded": true
+    },
+    "blik": {
+      "type": "realtime_bank",
+      "label": "BLIK",
+      "branded": true
+    },
+    "boleto": {
+      "type": "cash_voucher",
+      "label": "Boleto",
+      "branded": true
+    },
+    "cbe_birr": {
+      "type": "wallet",
+      "label": "CBE Birr",
+      "branded": true
+    },
+    "click_uz": {
+      "type": "wallet",
+      "label": "Click",
+      "branded": true
+    },
+    "dana": {
+      "type": "wallet",
+      "label": "DANA",
+      "branded": true
+    },
+    "daviplata": {
+      "type": "wallet",
+      "label": "Daviplata",
+      "branded": true
+    },
+    "duitnow": {
+      "type": "realtime_bank",
+      "label": "DuitNow",
+      "branded": true
+    },
+    "e_mola": {
+      "type": "wallet",
+      "label": "e-Mola",
+      "branded": true
+    },
+    "easypaisa": {
+      "type": "wallet",
+      "label": "Easypaisa",
+      "branded": true
+    },
+    "ecocash": {
+      "type": "wallet",
+      "label": "EcoCash",
+      "branded": true
+    },
+    "eps": {
+      "type": "net_banking",
+      "label": "eps",
+      "branded": true
+    },
+    "erip": {
+      "type": "net_banking",
+      "label": "ERIP",
+      "branded": true
+    },
+    "esewa": {
+      "type": "wallet",
+      "label": "eSewa",
+      "branded": true
+    },
+    "fawry": {
+      "type": "cash_voucher",
+      "label": "Fawry",
+      "branded": true
+    },
+    "fonepay": {
+      "type": "realtime_bank",
+      "label": "Fonepay",
+      "branded": true
+    },
+    "fps": {
+      "type": "realtime_bank",
+      "label": "FPS",
+      "branded": true
+    },
+    "fpx": {
+      "type": "net_banking",
+      "label": "FPX",
+      "branded": true
+    },
+    "gcash": {
+      "type": "wallet",
+      "label": "GCash",
+      "branded": true
+    },
+    "google_pay": {
+      "type": "wallet",
+      "label": "Google Pay",
+      "branded": true
+    },
+    "gopay": {
+      "type": "wallet",
+      "label": "GoPay",
+      "branded": true
+    },
+    "grabpay": {
+      "type": "wallet",
+      "label": "GrabPay",
+      "branded": true
+    },
+    "ideal": {
+      "type": "net_banking",
+      "label": "iDEAL",
+      "branded": true
+    },
+    "instant_eft": {
+      "type": "net_banking",
+      "label": "Instant EFT",
+      "branded": true
+    },
+    "interac": {
+      "type": "realtime_bank",
+      "label": "Interac",
+      "branded": true
+    },
+    "jazzcash": {
+      "type": "wallet",
+      "label": "JazzCash",
+      "branded": true
+    },
+    "jkopay": {
+      "type": "wallet",
+      "label": "JKOPAY",
+      "branded": true
+    },
+    "kakao_pay": {
+      "type": "wallet",
+      "label": "Kakao Pay",
+      "branded": true
+    },
+    "kaspi": {
+      "type": "wallet",
+      "label": "Kaspi.kz",
+      "branded": true
+    },
+    "kbzpay": {
+      "type": "wallet",
+      "label": "KBZPay",
+      "branded": true
+    },
+    "khalti": {
+      "type": "wallet",
+      "label": "Khalti",
+      "branded": true
+    },
+    "khqr": {
+      "type": "realtime_bank",
+      "label": "KHQR",
+      "branded": true
+    },
+    "klarna": {
+      "type": "bnpl",
+      "label": "Klarna",
+      "branded": true
+    },
+    "knet": {
+      "type": "card",
+      "label": "KNET",
+      "branded": true
+    },
+    "konbini": {
+      "type": "cash_voucher",
+      "label": "Konbini",
+      "branded": true
+    },
+    "lankaqr": {
+      "type": "realtime_bank",
+      "label": "LANKAQR",
+      "branded": true
+    },
+    "line_pay": {
+      "type": "wallet",
+      "label": "LINE Pay",
+      "branded": true
+    },
+    "m_pesa": {
+      "type": "wallet",
+      "label": "M-Pesa",
+      "branded": true
+    },
+    "mada": {
+      "type": "card",
+      "label": "mada",
+      "branded": true
+    },
+    "maya": {
+      "type": "wallet",
+      "label": "Maya",
+      "branded": true
+    },
+    "mb_way": {
+      "type": "realtime_bank",
+      "label": "MB WAY",
+      "branded": true
+    },
+    "mercado_pago": {
+      "type": "wallet",
+      "label": "Mercado Pago",
+      "branded": true
+    },
+    "mir": {
+      "type": "card",
+      "label": "Mir",
+      "branded": true
+    },
+    "mobilepay": {
+      "type": "wallet",
+      "label": "MobilePay",
+      "branded": true
+    },
+    "momo_vn": {
+      "type": "wallet",
+      "label": "MoMo",
+      "branded": true
+    },
+    "moncash": {
+      "type": "wallet",
+      "label": "MonCash",
+      "branded": true
+    },
+    "moov_money": {
+      "type": "wallet",
+      "label": "Moov Money",
+      "branded": true
+    },
+    "mpay_mo": {
+      "type": "wallet",
+      "label": "MPay",
+      "branded": true
+    },
+    "mtn_momo": {
+      "type": "wallet",
+      "label": "MTN MoMo",
+      "branded": true
+    },
+    "multibanco": {
+      "type": "net_banking",
+      "label": "Multibanco",
+      "branded": true
+    },
+    "multicaixa": {
+      "type": "card",
+      "label": "Multicaixa Express",
+      "branded": true
+    },
+    "nagad": {
+      "type": "wallet",
+      "label": "Nagad",
+      "branded": true
+    },
+    "naver_pay": {
+      "type": "wallet",
+      "label": "Naver Pay",
+      "branded": true
+    },
+    "nequi": {
+      "type": "wallet",
+      "label": "Nequi",
+      "branded": true
+    },
+    "octopus": {
+      "type": "wallet",
+      "label": "Octopus",
+      "branded": true
+    },
+    "orange_money": {
+      "type": "wallet",
+      "label": "Orange Money",
+      "branded": true
+    },
+    "ovo": {
+      "type": "wallet",
+      "label": "OVO",
+      "branded": true
+    },
+    "oxxo": {
+      "type": "cash_voucher",
+      "label": "OXXO",
+      "branded": true
+    },
+    "pago_movil": {
+      "type": "realtime_bank",
+      "label": "Pago Móvil",
+      "branded": true
+    },
+    "payid": {
+      "type": "realtime_bank",
+      "label": "PayID",
+      "branded": true
+    },
+    "payme_uz": {
+      "type": "wallet",
+      "label": "Payme",
+      "branded": true
+    },
+    "paynow": {
+      "type": "realtime_bank",
+      "label": "PayNow",
+      "branded": true
+    },
+    "paypal": {
+      "type": "wallet",
+      "label": "PayPal",
+      "branded": true
+    },
+    "paypay": {
+      "type": "wallet",
+      "label": "PayPay",
+      "branded": true
+    },
+    "pix": {
+      "type": "realtime_bank",
+      "label": "Pix",
+      "branded": true
+    },
+    "plin": {
+      "type": "wallet",
+      "label": "Plin",
+      "branded": true
+    },
+    "promptpay": {
+      "type": "realtime_bank",
+      "label": "PromptPay",
+      "branded": true
+    },
+    "przelewy24": {
+      "type": "net_banking",
+      "label": "Przelewy24",
+      "branded": true
+    },
+    "pse": {
+      "type": "net_banking",
+      "label": "PSE",
+      "branded": true
+    },
+    "qris": {
+      "type": "realtime_bank",
+      "label": "QRIS",
+      "branded": true
+    },
+    "rakuten_pay": {
+      "type": "wallet",
+      "label": "Rakuten Pay",
+      "branded": true
+    },
+    "satispay": {
+      "type": "wallet",
+      "label": "Satispay",
+      "branded": true
+    },
+    "sbp": {
+      "type": "realtime_bank",
+      "label": "SBP",
+      "branded": true
+    },
+    "sinpe_movil": {
+      "type": "realtime_bank",
+      "label": "SINPE Móvil",
+      "branded": true
+    },
+    "spei": {
+      "type": "realtime_bank",
+      "label": "SPEI",
+      "branded": true
+    },
+    "stc_pay": {
+      "type": "wallet",
+      "label": "STC Pay",
+      "branded": true
+    },
+    "swish": {
+      "type": "realtime_bank",
+      "label": "Swish",
+      "branded": true
+    },
+    "telebirr": {
+      "type": "wallet",
+      "label": "telebirr",
+      "branded": true
+    },
+    "tigo_money": {
+      "type": "wallet",
+      "label": "Tigo Money",
+      "branded": true
+    },
+    "tigo_pesa": {
+      "type": "wallet",
+      "label": "Tigo Pesa",
+      "branded": true
+    },
+    "toss_pay": {
+      "type": "wallet",
+      "label": "Toss Pay",
+      "branded": true
+    },
+    "touch_n_go_ewallet": {
+      "type": "wallet",
+      "label": "Touch 'n Go eWallet",
+      "branded": true
+    },
+    "truemoney": {
+      "type": "wallet",
+      "label": "TrueMoney",
+      "branded": true
+    },
+    "twint": {
+      "type": "wallet",
+      "label": "TWINT",
+      "branded": true
+    },
+    "unionpay": {
+      "type": "card",
+      "label": "UnionPay",
+      "branded": true
+    },
+    "upi": {
+      "type": "realtime_bank",
+      "label": "UPI",
+      "branded": true
+    },
+    "ussd": {
+      "type": "bank_transfer",
+      "label": "USSD",
+      "branded": true
+    },
+    "vipps": {
+      "type": "realtime_bank",
+      "label": "Vipps",
+      "branded": true
+    },
+    "vnpay": {
+      "type": "realtime_bank",
+      "label": "VNPAY",
+      "branded": true
+    },
+    "wave": {
+      "type": "wallet",
+      "label": "Wave",
+      "branded": true
+    },
+    "wave_money": {
+      "type": "wallet",
+      "label": "Wave Money",
+      "branded": true
+    },
+    "wechat_pay": {
+      "type": "wallet",
+      "label": "WeChat Pay",
+      "branded": true
+    },
+    "wechat_pay_hk": {
+      "type": "wallet",
+      "label": "WeChat Pay HK",
+      "branded": true
+    },
+    "yape": {
+      "type": "wallet",
+      "label": "Yape",
+      "branded": true
+    },
+    "yappy": {
+      "type": "realtime_bank",
+      "label": "Yappy",
+      "branded": true
+    },
+    "zalopay": {
+      "type": "wallet",
+      "label": "ZaloPay",
+      "branded": true
+    }
+  },
+  "countries": {
+    "AD": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "AE": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "apple_pay", "cash_on_delivery", "bnpl"]
+    },
+    "AF": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "wallet"]
+    },
+    "AG": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "AI": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "AL": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "AM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "AO": {
+      "basis": "specific",
+      "methods": ["multicaixa", "bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "AQ": {
+      "basis": "none",
+      "methods": []
+    },
+    "AR": {
+      "basis": "specific",
+      "methods": ["mercado_pago", "bank_transfer", "debit_card", "credit_card", "cash_voucher"]
+    },
+    "AS": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "apple_pay"]
+    },
+    "AT": {
+      "basis": "specific",
+      "methods": ["eps", "debit_card", "credit_card", "paypal", "klarna", "bank_transfer"]
+    },
+    "AU": {
+      "basis": "specific",
+      "methods": [
+        "credit_card",
+        "debit_card",
+        "paypal",
+        "apple_pay",
+        "google_pay",
+        "afterpay",
+        "payid"
+      ]
+    },
+    "AW": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "AX": {
+      "basis": "specific",
+      "methods": ["mobilepay", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "AZ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "BA": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "BB": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "BD": {
+      "basis": "specific",
+      "methods": [
+        "bkash",
+        "nagad",
+        "cash_on_delivery",
+        "debit_card",
+        "bank_transfer",
+        "credit_card"
+      ]
+    },
+    "BE": {
+      "basis": "specific",
+      "methods": ["bancontact", "debit_card", "credit_card", "paypal", "apple_pay"]
+    },
+    "BF": {
+      "basis": "specific",
+      "methods": ["orange_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "BG": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "BH": {
+      "basis": "specific",
+      "methods": ["benefitpay", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "BI": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "BJ": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "moov_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "BL": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "BM": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "BN": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "BO": {
+      "basis": "specific",
+      "methods": ["realtime_bank", "bank_transfer", "debit_card", "credit_card", "cash_on_delivery"]
+    },
+    "BQ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "BR": {
+      "basis": "specific",
+      "methods": ["pix", "credit_card", "debit_card", "boleto", "mercado_pago"]
+    },
+    "BS": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "BT": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "debit_card", "cash_on_delivery"]
+    },
+    "BV": {
+      "basis": "none",
+      "methods": []
+    },
+    "BW": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "orange_money", "debit_card", "credit_card"]
+    },
+    "BY": {
+      "basis": "specific",
+      "methods": ["erip", "bank_transfer", "debit_card", "credit_card"]
+    },
+    "BZ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "CA": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "interac", "paypal", "apple_pay", "google_pay"]
+    },
+    "CC": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "CD": {
+      "basis": "specific",
+      "methods": ["m_pesa", "airtel_money", "orange_money", "bank_transfer"]
+    },
+    "CF": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "CG": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "airtel_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "CH": {
+      "basis": "specific",
+      "methods": ["twint", "debit_card", "credit_card", "paypal", "invoice"]
+    },
+    "CI": {
+      "basis": "specific",
+      "methods": ["orange_money", "wave", "mtn_momo", "bank_transfer", "debit_card"]
+    },
+    "CK": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "CL": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "mercado_pago"]
+    },
+    "CM": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "orange_money", "bank_transfer", "debit_card"]
+    },
+    "CN": {
+      "basis": "specific",
+      "methods": ["alipay", "wechat_pay", "unionpay", "debit_card", "credit_card"]
+    },
+    "CO": {
+      "basis": "specific",
+      "methods": ["pse", "nequi", "daviplata", "debit_card", "credit_card", "cash_voucher"]
+    },
+    "CR": {
+      "basis": "specific",
+      "methods": ["sinpe_movil", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "CU": {
+      "basis": "specific",
+      "methods": ["debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "CV": {
+      "basis": "specific",
+      "methods": ["debit_card", "bank_transfer", "wallet", "cash_on_delivery"]
+    },
+    "CW": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "CX": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "CY": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "paypal", "cash_on_delivery"]
+    },
+    "CZ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery", "apple_pay"]
+    },
+    "DE": {
+      "basis": "specific",
+      "methods": [
+        "paypal",
+        "debit_card",
+        "credit_card",
+        "invoice",
+        "bank_transfer",
+        "bank_debit",
+        "klarna"
+      ]
+    },
+    "DJ": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "DK": {
+      "basis": "specific",
+      "methods": ["mobilepay", "debit_card", "credit_card", "klarna", "apple_pay"]
+    },
+    "DM": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "DO": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "DZ": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "bank_transfer", "wallet"]
+    },
+    "EC": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "cash_on_delivery", "wallet"]
+    },
+    "EE": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "apple_pay", "google_pay"]
+    },
+    "EG": {
+      "basis": "specific",
+      "methods": ["fawry", "wallet", "cash_on_delivery", "debit_card", "credit_card"]
+    },
+    "EH": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "ER": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "cash_on_delivery", "wallet"]
+    },
+    "ES": {
+      "basis": "specific",
+      "methods": ["bizum", "debit_card", "credit_card", "paypal", "bank_transfer"]
+    },
+    "ET": {
+      "basis": "specific",
+      "methods": ["telebirr", "cbe_birr", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "FI": {
+      "basis": "specific",
+      "methods": ["mobilepay", "debit_card", "credit_card", "net_banking", "klarna"]
+    },
+    "FJ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "FK": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "FM": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "FO": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "FR": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "paypal", "apple_pay", "bank_transfer"]
+    },
+    "GA": {
+      "basis": "specific",
+      "methods": ["airtel_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "GB": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "paypal", "apple_pay", "google_pay", "bnpl"]
+    },
+    "GD": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "GE": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "GF": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "GG": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay"]
+    },
+    "GH": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "bank_transfer", "debit_card", "credit_card"]
+    },
+    "GI": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "GL": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "GM": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "GN": {
+      "basis": "specific",
+      "methods": ["orange_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "GP": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "GQ": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery"]
+    },
+    "GR": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "cash_on_delivery", "bank_transfer", "paypal"]
+    },
+    "GS": {
+      "basis": "none",
+      "methods": []
+    },
+    "GT": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "GU": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "apple_pay"]
+    },
+    "GW": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "GY": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "cash_on_delivery", "wallet"]
+    },
+    "HK": {
+      "basis": "specific",
+      "methods": ["fps", "alipay_hk", "wechat_pay_hk", "octopus", "credit_card", "debit_card"]
+    },
+    "HM": {
+      "basis": "none",
+      "methods": []
+    },
+    "HN": {
+      "basis": "specific",
+      "methods": ["tigo_money", "cash_on_delivery", "bank_transfer", "debit_card", "credit_card"]
+    },
+    "HR": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "cash_on_delivery", "bank_transfer"]
+    },
+    "HT": {
+      "basis": "specific",
+      "methods": ["moncash", "cash_on_delivery", "bank_transfer"]
+    },
+    "HU": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "cash_on_delivery", "bank_transfer"]
+    },
+    "ID": {
+      "basis": "specific",
+      "methods": ["qris", "gopay", "ovo", "dana", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "IE": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "paypal", "apple_pay", "google_pay"]
+    },
+    "IL": {
+      "basis": "specific",
+      "methods": ["credit_card", "bit_il", "debit_card", "apple_pay", "google_pay"]
+    },
+    "IM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay"]
+    },
+    "IN": {
+      "basis": "specific",
+      "methods": ["upi", "debit_card", "credit_card", "cash_on_delivery", "net_banking", "wallet"]
+    },
+    "IO": {
+      "basis": "none",
+      "methods": []
+    },
+    "IQ": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "wallet", "bank_transfer", "debit_card"]
+    },
+    "IR": {
+      "basis": "specific",
+      "methods": ["debit_card", "bank_transfer", "wallet"]
+    },
+    "IS": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "apple_pay", "bank_transfer"]
+    },
+    "IT": {
+      "basis": "specific",
+      "methods": [
+        "debit_card",
+        "credit_card",
+        "paypal",
+        "satispay",
+        "bank_transfer",
+        "cash_on_delivery"
+      ]
+    },
+    "JE": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay"]
+    },
+    "JM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet", "cash_on_delivery"]
+    },
+    "JO": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "JP": {
+      "basis": "specific",
+      "methods": ["credit_card", "paypay", "konbini", "debit_card", "bank_transfer", "rakuten_pay"]
+    },
+    "KE": {
+      "basis": "specific",
+      "methods": ["m_pesa", "bank_transfer", "debit_card", "credit_card"]
+    },
+    "KG": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "debit_card", "credit_card"]
+    },
+    "KH": {
+      "basis": "specific",
+      "methods": ["khqr", "bakong", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "KI": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "KM": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "KN": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "KP": {
+      "basis": "none",
+      "methods": []
+    },
+    "KR": {
+      "basis": "specific",
+      "methods": [
+        "credit_card",
+        "kakao_pay",
+        "naver_pay",
+        "debit_card",
+        "toss_pay",
+        "bank_transfer"
+      ]
+    },
+    "KW": {
+      "basis": "specific",
+      "methods": ["knet", "debit_card", "credit_card", "apple_pay"]
+    },
+    "KY": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "KZ": {
+      "basis": "specific",
+      "methods": ["kaspi", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "LA": {
+      "basis": "specific",
+      "methods": ["realtime_bank", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "LB": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "credit_card", "debit_card", "bank_transfer", "wallet"]
+    },
+    "LC": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "LI": {
+      "basis": "specific",
+      "methods": ["twint", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "LK": {
+      "basis": "specific",
+      "methods": [
+        "debit_card",
+        "credit_card",
+        "cash_on_delivery",
+        "bank_transfer",
+        "lankaqr",
+        "wallet"
+      ]
+    },
+    "LR": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "LS": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "LT": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "apple_pay", "google_pay"]
+    },
+    "LU": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "paypal", "bank_transfer", "apple_pay"]
+    },
+    "LV": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "apple_pay", "google_pay"]
+    },
+    "LY": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "wallet"]
+    },
+    "MA": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "MC": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "MD": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "ME": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "MF": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "MG": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "MH": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "MK": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "ML": {
+      "basis": "specific",
+      "methods": ["orange_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "MM": {
+      "basis": "specific",
+      "methods": ["kbzpay", "wave_money", "cash_on_delivery", "bank_transfer", "debit_card"]
+    },
+    "MN": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "realtime_bank", "debit_card", "credit_card", "wallet"]
+    },
+    "MO": {
+      "basis": "specific",
+      "methods": ["mpay_mo", "alipay", "wechat_pay", "unionpay", "debit_card", "credit_card"]
+    },
+    "MP": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "apple_pay"]
+    },
+    "MQ": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "MR": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "MS": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "MT": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "paypal", "bank_transfer"]
+    },
+    "MU": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "MV": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "wallet"]
+    },
+    "MW": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "MX": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "spei", "oxxo", "mercado_pago", "cash_on_delivery"]
+    },
+    "MY": {
+      "basis": "specific",
+      "methods": ["duitnow", "fpx", "touch_n_go_ewallet", "debit_card", "credit_card", "grabpay"]
+    },
+    "MZ": {
+      "basis": "specific",
+      "methods": ["m_pesa", "e_mola", "bank_transfer", "debit_card"]
+    },
+    "NA": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "NC": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "NE": {
+      "basis": "specific",
+      "methods": ["orange_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "NF": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "NG": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "ussd", "wallet", "credit_card"]
+    },
+    "NI": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "NL": {
+      "basis": "specific",
+      "methods": ["ideal", "debit_card", "paypal", "apple_pay", "credit_card"]
+    },
+    "NO": {
+      "basis": "specific",
+      "methods": ["vipps", "debit_card", "credit_card", "klarna", "apple_pay"]
+    },
+    "NP": {
+      "basis": "specific",
+      "methods": ["esewa", "khalti", "fonepay", "cash_on_delivery", "bank_transfer", "debit_card"]
+    },
+    "NR": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "NU": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet"]
+    },
+    "NZ": {
+      "basis": "specific",
+      "methods": [
+        "debit_card",
+        "credit_card",
+        "bank_transfer",
+        "apple_pay",
+        "google_pay",
+        "afterpay"
+      ]
+    },
+    "OM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay"]
+    },
+    "PA": {
+      "basis": "specific",
+      "methods": ["yappy", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "PE": {
+      "basis": "specific",
+      "methods": ["yape", "plin", "debit_card", "credit_card", "bank_transfer", "cash_voucher"]
+    },
+    "PF": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "PG": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery", "debit_card"]
+    },
+    "PH": {
+      "basis": "specific",
+      "methods": ["gcash", "maya", "cash_on_delivery", "bank_transfer", "debit_card", "credit_card"]
+    },
+    "PK": {
+      "basis": "specific",
+      "methods": [
+        "easypaisa",
+        "jazzcash",
+        "cash_on_delivery",
+        "bank_transfer",
+        "debit_card",
+        "credit_card"
+      ]
+    },
+    "PL": {
+      "basis": "specific",
+      "methods": ["blik", "debit_card", "credit_card", "przelewy24", "bank_transfer"]
+    },
+    "PM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "PN": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "PR": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "apple_pay"]
+    },
+    "PS": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "debit_card", "wallet"]
+    },
+    "PT": {
+      "basis": "specific",
+      "methods": ["mb_way", "multibanco", "debit_card", "credit_card", "paypal"]
+    },
+    "PW": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "PY": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "debit_card", "credit_card", "cash_on_delivery"]
+    },
+    "QA": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay"]
+    },
+    "RE": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "RO": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "RS": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer"]
+    },
+    "RU": {
+      "basis": "specific",
+      "methods": ["sbp", "mir", "bank_transfer", "wallet"]
+    },
+    "RW": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "airtel_money", "bank_transfer", "debit_card"]
+    },
+    "SA": {
+      "basis": "specific",
+      "methods": ["mada", "credit_card", "debit_card", "apple_pay", "stc_pay", "bnpl"]
+    },
+    "SB": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery", "debit_card"]
+    },
+    "SC": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "wallet"]
+    },
+    "SD": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery"]
+    },
+    "SE": {
+      "basis": "specific",
+      "methods": ["swish", "debit_card", "credit_card", "klarna", "apple_pay"]
+    },
+    "SG": {
+      "basis": "specific",
+      "methods": ["paynow", "credit_card", "debit_card", "grabpay", "apple_pay", "google_pay"]
+    },
+    "SH": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "SI": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "SJ": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "SK": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "SL": {
+      "basis": "specific",
+      "methods": ["orange_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "SM": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "SN": {
+      "basis": "specific",
+      "methods": ["wave", "orange_money", "bank_transfer", "debit_card"]
+    },
+    "SO": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "SR": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "cash_on_delivery", "wallet"]
+    },
+    "SS": {
+      "basis": "specific",
+      "methods": ["wallet", "cash_on_delivery", "bank_transfer"]
+    },
+    "ST": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "wallet", "cash_on_delivery"]
+    },
+    "SV": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "SX": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "SY": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "wallet"]
+    },
+    "SZ": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "TC": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "TD": {
+      "basis": "specific",
+      "methods": ["airtel_money", "bank_transfer", "cash_on_delivery"]
+    },
+    "TF": {
+      "basis": "none",
+      "methods": []
+    },
+    "TG": {
+      "basis": "specific",
+      "methods": ["wallet", "bank_transfer", "cash_on_delivery"]
+    },
+    "TH": {
+      "basis": "specific",
+      "methods": [
+        "promptpay",
+        "truemoney",
+        "debit_card",
+        "credit_card",
+        "bank_transfer",
+        "cash_on_delivery"
+      ]
+    },
+    "TJ": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "debit_card", "cash_on_delivery"]
+    },
+    "TK": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "TL": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "wallet", "debit_card"]
+    },
+    "TM": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "TN": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "TO": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery", "debit_card"]
+    },
+    "TR": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "TT": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "TV": {
+      "basis": "generic_fallback",
+      "methods": ["bank_transfer", "debit_card", "credit_card", "wallet", "cash_on_delivery"]
+    },
+    "TW": {
+      "basis": "specific",
+      "methods": [
+        "credit_card",
+        "line_pay",
+        "jkopay",
+        "debit_card",
+        "bank_transfer",
+        "cash_on_delivery"
+      ]
+    },
+    "TZ": {
+      "basis": "specific",
+      "methods": ["m_pesa", "airtel_money", "tigo_pesa", "bank_transfer", "debit_card"]
+    },
+    "UA": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "apple_pay", "google_pay"]
+    },
+    "UG": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "airtel_money", "bank_transfer", "debit_card", "cash_on_delivery"]
+    },
+    "UM": {
+      "basis": "none",
+      "methods": []
+    },
+    "US": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "paypal", "apple_pay", "google_pay", "bnpl"]
+    },
+    "UY": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "mercado_pago", "bank_transfer"]
+    },
+    "UZ": {
+      "basis": "specific",
+      "methods": ["payme_uz", "click_uz", "debit_card", "bank_transfer"]
+    },
+    "VA": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer"]
+    },
+    "VC": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "cash_on_delivery"]
+    },
+    "VE": {
+      "basis": "specific",
+      "methods": ["pago_movil", "bank_transfer", "debit_card", "cash_on_delivery", "wallet"]
+    },
+    "VG": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer"]
+    },
+    "VI": {
+      "basis": "specific",
+      "methods": ["credit_card", "debit_card", "bank_transfer", "apple_pay"]
+    },
+    "VN": {
+      "basis": "specific",
+      "methods": ["momo_vn", "zalopay", "vnpay", "cash_on_delivery", "bank_transfer", "debit_card"]
+    },
+    "VU": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery", "debit_card"]
+    },
+    "WF": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "WS": {
+      "basis": "specific",
+      "methods": ["bank_transfer", "wallet", "cash_on_delivery", "debit_card"]
+    },
+    "YE": {
+      "basis": "specific",
+      "methods": ["cash_on_delivery", "bank_transfer", "wallet"]
+    },
+    "YT": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "bank_transfer", "wallet"]
+    },
+    "ZA": {
+      "basis": "specific",
+      "methods": ["debit_card", "credit_card", "instant_eft", "bank_transfer", "wallet"]
+    },
+    "ZM": {
+      "basis": "specific",
+      "methods": ["mtn_momo", "airtel_money", "bank_transfer", "debit_card"]
+    },
+    "ZW": {
+      "basis": "specific",
+      "methods": ["ecocash", "bank_transfer", "debit_card"]
+    }
+  }
+}
