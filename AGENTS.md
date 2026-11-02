@@ -41,6 +41,30 @@ These are product requirements, not nice-to-haves. Enforce them in code (browser
 - **Honest reporting.** Results are counts of simulated shoppers ("4 of 10 simulated shoppers…"). Never present them as real-customer percentages, predicted conversion rates, or guaranteed sales impact. Phrase recommendations as things to test, not promises. This applies to UI copy, reports, exports and model output alike.
 - **Evidence or it didn't happen.** Every finding must reference the page(s) it came from. Drop or flag findings that have no supporting evidence.
 
+## Personas
+
+Decisions on how a simulated shopper's details are chosen. Anything not listed here is still open.
+
+- **Country comes from the scan, not the persona generator.** A persona's country is the scan's `market.country`, which the merchant confirms (and may change) when choosing the shopper mix. When the scan found no country, no personas are created until the merchant picks one. Never fall back to a guess, and never work out the country from the currency alone. Country is stored on each persona, not only on the scan.
+- **One country per scan.** Every persona in a scan has the same country. Spreading shoppers across countries is not supported in v1.
+- **Only countries with a Faker locale.** v1 targets a fixed list of major countries, each mapped to its Faker locale. A country outside that list cannot be used for a scan; there is no fallback locale.
+- **Name, city and zip come from Faker** (`@faker-js/faker`), using the locale for the persona's country (e.g. `en_IN` for `IN`). The first name matches the persona's `gender`. These are generated in code, never by a model. Faker data is fictional: the zip need not belong to the city, so never use them to infer a delivery area or anything else about the shopper.
+- **Faker is seeded at runtime**, when a scan's personas are generated. The values are saved with the persona, and the saved persona is the record. Don't expect a rebuild to reproduce them.
+- **Device is `mobile` or `desktop`, split 50/50** across a scan's shoppers. The browser emulates the device (screen size, user agent, touch), so it is never only a label in the prompt.
+- **Payment preference is drawn from the persona's country list** in `payment_methods`, with an equal chance for each method by default. `position` is never a weight. The preference is only checked against what the store shows outside checkout, never used to pay (see `docs/plans/payment-methods-table.md`).
+- **Browsing limits (`max_pages`, `max_products_opened`) stand for how much time the shopper has.** They belong to the persona and can differ between shoppers. The runner stops a shopper at the limit, and the report keeps "ran out of time" apart from "decided not to buy". Each persona gets one of four tiers, picked at random on its own with an equal chance for each, so a scan's mix varies from run to run and all its shoppers may share one tier:
+
+  | Tier       | `max_pages` | `max_products_opened` |
+  | ---------- | ----------- | --------------------- |
+  | `quick`    | 10          | 5                     |
+  | `normal`   | 20          | 10                    |
+  | `thorough` | 30          | 15                    |
+  | `casual`   | 50          | 25                    |
+
+- **The v1 mission has exactly six fields:** `product_interest`, `budget` (`min`, `max`, `currency`), `needed_within_days`, `product_preferences`, `constraints` and `must_confirm`. There is no reason-for-buying field (gift, replacement, upgrade, treat) or gift recipient in v1, even though "How it works" mentions them.
+- **`product_interest` is the name of one of the scan's categories** (`scan.profile.categories`, see `categorySchema` in `packages/shared/src/schemas/store.ts`), picked at random in code, never by a model. So the shopper only ever looks for something the store was seen to sell. It is as specific as the category (e.g. "Watches"), and is not narrowed to a single product in v1.
+- **`budget` comes from that category's `priceRange` and the persona's `income_level`,** worked out in code. The range is split into five bands on a log scale, one per income level from `low` (cheapest) to `high`, and the budget is the persona's band. There is no random shift, so the budget always lies within the category's range. Amounts are rounded to two significant figures, and `currency` is the scan's `market.currency`.
+
 ## Git and commits
 
 - **Never commit changes directly.** No coding agent may run `git commit` (or otherwise create commits, amend, or push) on its own. Leave changes in the working tree.
