@@ -1,15 +1,18 @@
 import { Hono } from 'hono';
 import { health } from './routes/health';
+import { createLocationsRoute } from './routes/locations';
 import { createPaymentMethodsRoute } from './routes/payment-methods';
 import { createReviewsRoute } from './routes/reviews';
 import { createScansRoute } from './routes/scans';
 import { createTemplatesRoute } from './routes/templates';
+import type { LocationService } from './services/locations';
 import type { PaymentMethodService } from './services/payment-methods';
 import type { ReviewService } from './services/reviews';
 import type { ScanService } from './services/scans';
 import type { TemplateService } from './services/templates';
 
 export type Services = {
+  locations: LocationService;
   paymentMethods: PaymentMethodService;
   reviews: ReviewService;
   scans: ScanService;
@@ -22,6 +25,7 @@ export const createApp = (services: Services) => {
 
   app
     .route(`${prefix}/health`, health)
+    .route(`${prefix}/locations`, createLocationsRoute(services.locations))
     .route(`${prefix}/payment-methods`, createPaymentMethodsRoute(services.paymentMethods))
     .route(`${prefix}/reviews`, createReviewsRoute(services.reviews))
     .route(`${prefix}/scans`, createScansRoute(services.scans))

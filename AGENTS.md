@@ -47,8 +47,9 @@ Decisions on how a simulated shopper's details are chosen. Anything not listed h
 
 - **Country comes from the scan, not the persona generator.** A persona's country is the scan's `market.country`, which the merchant confirms (and may change) when choosing the shopper mix. When the scan found no country, no personas are created until the merchant picks one. Never fall back to a guess, and never work out the country from the currency alone. Country is stored on each persona, not only on the scan.
 - **One country per scan.** Every persona in a scan has the same country. Spreading shoppers across countries is not supported in v1.
-- **Only countries with a Faker locale.** v1 targets a fixed list of major countries, each mapped to its Faker locale. A country outside that list cannot be used for a scan; there is no fallback locale.
-- **Name, city and zip come from Faker** (`@faker-js/faker`), using the locale for the persona's country (e.g. `en_IN` for `IN`). The first name matches the persona's `gender`. These are generated in code, never by a model. Faker data is fictional: the zip need not belong to the city, so never use them to infer a delivery area or anything else about the shopper.
+- **v1 supports India (`IN`) only.** A scan whose country is anything else cannot create personas; there is no fallback. A supported country needs a Faker locale (`en_IN` for India), full postal codes in GeoNames, and a payment methods list made for that country (`payment_methods_basis = 'specific'`); add a country only when it has all three.
+- **The name comes from Faker** (`@faker-js/faker`), using the locale for the persona's country. The first name matches the persona's `gender`. It is generated in code, never by a model.
+- **City, region and postal code come together from GeoNames,** never from Faker, whose city and zip are random and need not match. All three come from the GeoNames postal code file for the country (`IN.txt`), with one row per postal code. `city` is the sub-district listed most often for that code, and `region` is its state. Coordinates in the file are not used, because many are district centres. Because the values are real, a shopper may use the postal code to check delivery. GeoNames data is CC BY 4.0 and must be credited.
 - **Faker is seeded at runtime**, when a scan's personas are generated. The values are saved with the persona, and the saved persona is the record. Don't expect a rebuild to reproduce them.
 - **Device is `mobile` or `desktop`, split 50/50** across a scan's shoppers. The browser emulates the device (screen size, user agent, touch), so it is never only a label in the prompt.
 - **Payment preference is drawn from the persona's country list** in `payment_methods`, with an equal chance for each method by default. `position` is never a weight. The preference is only checked against what the store shows outside checkout, never used to pay (see `docs/plans/payment-methods-table.md`).
@@ -96,13 +97,14 @@ packages/db/
 
 ## Project status
 
-Early build. The monorepo, tooling and database are set up. The database has five tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data). The API serves, under `/rest/v01`:
+Early build. The monorepo, tooling and database are set up. The database has six tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data), and `locations` (real city, region and postal code rows from GeoNames per country, loaded from `packages/db/data/locations.json`, that a persona's location is drawn from). The API serves, under `/rest/v01`:
 
 - `GET /health`
 - `GET /scans`, `GET /scans/:id` and `POST /scans`
 - `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`) and paged with `$top` (default 100, at most 1000) and `$skip`
 - `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
 - `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
+- `GET /locations`, filtered and paged the same way (`country`, `city`, `region`, `postalCode`, `source`)
 
 ## Commands
 
@@ -122,6 +124,7 @@ All commands run from the repo root.
 - `bun run db:migrate`: apply migrations
 - `bun run db:load-templates <file> [--source <name>] [--dry-run]`: load a JSON Lines persona dataset into `templates` (age 18 to 80 only). Safe to re-run. Use `--dry-run` first; it prints counts only
 - `bun run db:load-payment-methods <file> [--dry-run]`: load the payment methods seed file (`packages/db/data/payment-methods.json`) into `countries` and `payment_methods`. Safe to re-run. Use `--dry-run` first; it prints counts only
+- `bun run db:load-locations <file> [--dry-run]`: load the location seed file (`packages/db/data/locations.json`) into `locations`. Load payment methods first, because it needs the country to exist. Safe to re-run. Use `--dry-run` first; it prints counts only
 
 Single test file: `cd apps/api && bun test tests/routes/health.test.ts`. Filter by test name with `bun test -t "responds with ok"`.
 
