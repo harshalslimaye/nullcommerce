@@ -18,6 +18,7 @@
     "db:migrate": "bun --filter @nullcommerce/db migrate",
     "db:load-templates": "bun --env-file=.env packages/db/scripts/load-templates.ts",
     "db:load-payment-methods": "bun --env-file=.env packages/db/scripts/load-payment-methods.ts",
+    "db:load-locations": "bun --env-file=.env packages/db/scripts/load-locations.ts",
     "prepare": "lefthook install"
   },
   "devDependencies": {

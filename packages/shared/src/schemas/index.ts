@@ -1,3 +1,5 @@
+export * from './location';
+export * from './location-filter';
 export * from './odata';
 export * from './payment';
 export * from './payment-filter';

@@ -2,6 +2,7 @@ import { createXaiConfig } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
 import { createApp } from './app';
 import { createAgentRunner } from './lib/run';
+import { createLocations } from './services/locations';
 import { createPaymentMethods } from './services/payment-methods';
 import { createReviews } from './services/reviews';
 import { createScan } from './services/scans';
@@ -25,6 +26,7 @@ const runAgents = process.env.AI_TOKEN
 export default {
   port: Number(process.env.PORT ?? 3000),
   fetch: createApp({
+    locations: createLocations(db),
     paymentMethods: createPaymentMethods(db),
     reviews: createReviews(db),
     scans: createScan(db, { runAgents }),

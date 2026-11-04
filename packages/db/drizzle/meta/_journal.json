@@ -43,6 +43,13 @@
       "when": 1793604935360,
       "tag": "0005_useful_midnight",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793757304042,
+      "tag": "0006_foamy_guardsmen",
+      "breakpoints": true
     }
   ]
 }
