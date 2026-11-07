@@ -100,6 +100,19 @@ describe('drawDeviceTypes', () => {
     expect(count(devices, 'desktop')).toBe(5);
   });
 
+  test('catches up with the devices already taken', () => {
+    const devices = drawDeviceTypes(3, seeded(1), ['mobile', 'mobile', 'mobile']);
+
+    expect(count(devices, 'desktop')).toBe(3);
+  });
+
+  test('splits what is left after catching up', () => {
+    const devices = drawDeviceTypes(4, seeded(1), ['desktop', 'desktop']);
+
+    expect(count(devices, 'mobile')).toBe(3);
+    expect(count(devices, 'desktop')).toBe(1);
+  });
+
   test('gives an odd count’s extra shopper either device', () => {
     const counts = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) =>
       count(drawDeviceTypes(9, seeded(seed)), 'mobile'),

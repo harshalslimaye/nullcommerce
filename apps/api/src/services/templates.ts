@@ -5,7 +5,7 @@ import {
   maxPersonaCount,
   type TemplateFilter,
 } from '@nullcommerce/shared';
-import { and, asc, eq, gt, gte, lt, lte, ne, type SQLWrapper, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, lt, lte, ne, type SQLWrapper, sql } from 'drizzle-orm';
 
 const { templates } = schema;
 
@@ -51,6 +51,11 @@ export function createTemplates(db: Db) {
         .from(templates)
         .orderBy(sql`md5(${templates.id}::text || ${seed})`, asc(templates.id))
         .limit(count);
+    },
+
+    // The templates with these ids. Leaves out any id that no longer has a template.
+    async byIds(ids: string[]) {
+      return db.select().from(templates).where(inArray(templates.id, ids));
     },
   };
 }

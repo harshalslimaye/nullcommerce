@@ -7,7 +7,7 @@ import {
   type Sentiment,
   sentiments,
 } from '@nullcommerce/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { buildPersona } from '../lib/description';
 import {
   createSeededFaker,
@@ -32,7 +32,7 @@ export type PersonaServiceOptions = {
   locations: Pick<LocationService, 'forCountry'>;
   paymentMethods: Pick<PaymentMethodService, 'forCountry'>;
   reviews: Pick<ReviewService, 'pick'>;
-  templates: Pick<TemplateService, 'pick'>;
+  templates: Pick<TemplateService, 'pick' | 'byIds'>;
   // Missing when no model key is set, in which case no personas are created.
   writePersona?: PersonaWriterAgent;
   // Receives each background run once started. Tests use it to wait for the run to finish.
@@ -42,7 +42,6 @@ export type PersonaServiceOptions = {
 export type CreatePersonasError =
   | 'not_found'
   | 'scan_not_ready'
-  | 'personas_exist'
   | 'model_unavailable'
   | 'country_required'
   | 'unsupported_country'
@@ -144,6 +143,9 @@ export function createPersonas(
     // Saves `count` shoppers as loading and starts writing them, or says why it cannot. Nothing is
     // created when it cannot. The scan stays locked until the rows are saved, so two requests can't
     // both create personas for one scan.
+    //
+    // A scan gets its shoppers only once. A later request writes its failed shoppers again and ignores
+    // `count`, and does nothing when none failed. A shopper still loading is left alone.
     async create(scanId: string, { country: requested, count }: CreatePersonasRequest) {
       const started = await db.transaction(async (tx) => {
         const fail = (error: CreatePersonasError) => ({ ok: false as const, error });
@@ -152,57 +154,82 @@ export function createPersonas(
         if (!scan) return fail('not_found');
         if (scan.status !== 'ready' || !scan.profile) return fail('scan_not_ready');
 
-        const [existing] = await tx
-          .select({ id: personas.id })
+        const existing = await tx
+          .select()
           .from(personas)
           .where(eq(personas.scanId, scanId))
-          .limit(1);
-        if (existing) return fail('personas_exist');
+          .orderBy(asc(personas.id));
+        const failed = existing.filter(({ status }) => status === 'failed');
+        const isRetry = failed.length > 0;
+        if (existing.length > 0 && !isRetry) {
+          return { ok: true as const, personas: existing, run: null };
+        }
         if (!writePersona) return fail('model_unavailable');
 
         const { market, categories: allCategories } = scan.profile;
-        const country = requested ?? market.country;
+        // Every shopper of a scan has one country, so a retry follows those already finished.
+        const finished = existing.flatMap(({ persona }) => (persona ? [persona] : []));
+        const country = finished[0]?.identity.country ?? requested ?? market.country;
         if (!country) return fail('country_required');
         if (!locationCountries.has(country)) return fail('unsupported_country');
 
         const categories = pricedCategories(allCategories);
         if (categories.length === 0 || !market.currency) return fail('no_priced_categories');
 
+        const wanted = isRetry ? failed.length : count;
         const [picked, locationRows, methods] = await Promise.all([
-          templates.pick({ count, seed: scanId }),
+          isRetry
+            ? templates.byIds(failed.flatMap(({ templateId }) => templateId ?? []))
+            : templates.pick({ count, seed: scanId }),
           locations.forCountry(country),
           paymentMethods.forCountry(country),
         ]);
-        if (picked.length < count || locationRows.length === 0 || methods.methods.length === 0) {
+        if (picked.length < wanted || locationRows.length === 0 || methods.methods.length === 0) {
           return fail('data_unavailable');
         }
 
-        const saved = await tx
-          .insert(personas)
-          .values(picked.map((template) => ({ scanId, templateId: template.id })))
-          .returning();
+        const saved = isRetry
+          ? await tx
+              .update(personas)
+              .set({ status: 'loading', errorKind: null, errorMessage: null, failedAt: null })
+              .where(
+                inArray(
+                  personas.id,
+                  failed.map(({ id }) => id),
+                ),
+              )
+              .returning()
+          : await tx
+              .insert(personas)
+              .values(picked.map((template) => ({ scanId, templateId: template.id })))
+              .returning();
 
         const byId = new Map(picked.map((template) => [template.id, template]));
         const devices = drawDeviceTypes(
           saved.length,
           fakerRandom(createSeededFaker(country, scanId)),
+          finished.map(({ digital_behavior }) => digital_behavior.device_type),
         );
+
+        const untouched = existing.filter(({ id }) => !saved.some((row) => row.id === id));
 
         return {
           ok: true as const,
-          personas: saved,
-          work: saved.map((persona, index) => ({
-            id: persona.id,
-            template: byId.get(persona.templateId ?? '') as DrawFactsInput['template'],
-            deviceType: devices[index] as DeviceType,
-          })),
-          shared: {
-            write: writePersona,
-            country,
-            currency: market.currency,
-            categories,
-            locations: locationRows,
-            paymentMethods: methods.methods,
+          personas: [...untouched, ...saved].sort((a, b) => a.id.localeCompare(b.id)),
+          run: {
+            work: saved.map((persona, index) => ({
+              id: persona.id,
+              template: byId.get(persona.templateId ?? '') as DrawFactsInput['template'],
+              deviceType: devices[index] as DeviceType,
+            })),
+            shared: {
+              write: writePersona,
+              country,
+              currency: market.currency,
+              categories,
+              locations: locationRows,
+              paymentMethods: methods.methods,
+            },
           },
         };
       });
@@ -210,11 +237,14 @@ export function createPersonas(
       if (!started.ok) return started;
 
       // After the commit, so a run never sees rows that were rolled back.
-      background(
-        forEachLimited(started.work, maxConcurrentWriters, ({ id, template, deviceType }) =>
-          writeOne(id, template, deviceType, started.shared),
-        ),
-      );
+      const { run } = started;
+      if (run) {
+        background(
+          forEachLimited(run.work, maxConcurrentWriters, ({ id, template, deviceType }) =>
+            writeOne(id, template, deviceType, run.shared),
+          ),
+        );
+      }
 
       return { ok: true as const, personas: started.personas };
     },

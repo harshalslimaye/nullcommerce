@@ -164,6 +164,21 @@ describe('createTemplates().list', () => {
   });
 });
 
+describe('createTemplates().byIds', () => {
+  test('returns the templates with those ids, leaving out unknown ones', async () => {
+    const service = createTemplates(db);
+    const [first] = await service.pick({ count: 1, seed: 'seed-a' });
+
+    const found = await service.byIds([first?.id ?? '', '00000000-0000-4000-8000-000000000000']);
+
+    expect(found.map(({ id }) => id)).toEqual([first?.id ?? '']);
+  });
+
+  test('returns nothing for no ids', async () => {
+    expect(await createTemplates(db).byIds([])).toEqual([]);
+  });
+});
+
 describe('createTemplates().pick', () => {
   const pick = (count: number, seed = 'seed-a') => createTemplates(db).pick({ count, seed });
   const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
