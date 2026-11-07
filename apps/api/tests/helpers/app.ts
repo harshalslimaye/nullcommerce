@@ -2,6 +2,7 @@ import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
 import type { LocationService } from '../../src/services/locations';
 import type { PaymentMethodService } from '../../src/services/payment-methods';
+import type { PersonaService } from '../../src/services/personas';
 import type { ReviewService } from '../../src/services/reviews';
 import type { ScanService } from '../../src/services/scans';
 import type { TemplateService } from '../../src/services/templates';
@@ -42,6 +43,10 @@ export const stubTemplateService: TemplateService = {
   async list() {
     return [];
   },
+
+  async pick() {
+    return [];
+  },
 };
 
 // A service that returns no reviews, so route tests need no database.
@@ -77,9 +82,25 @@ export const stubPaymentMethodService: PaymentMethodService = {
   },
 };
 
+// A service with no scans or personas, so route tests need no database.
+export const stubPersonaService: PersonaService = {
+  async create() {
+    return { ok: false, error: 'not_found' };
+  },
+
+  async listForScan() {
+    return null;
+  },
+
+  async get() {
+    return null;
+  },
+};
+
 export const stubServices = {
   locations: stubLocationService,
   paymentMethods: stubPaymentMethodService,
+  personas: stubPersonaService,
   reviews: stubReviewService,
   scans: stubScanService,
   templates: stubTemplateService,

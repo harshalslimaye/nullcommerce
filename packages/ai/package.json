@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai": "4.0.105",
     "@ai-sdk/xai": "^5.0.32",
     "@nullcommerce/shared": "workspace:*",
     "ai": "^7.0.155",

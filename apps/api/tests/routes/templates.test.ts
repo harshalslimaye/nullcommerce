@@ -11,6 +11,7 @@ const recordingApp = () => {
   const app = createApp({
     ...stubServices,
     templates: {
+      ...stubServices.templates,
       async list(query) {
         queries.push(query);
         return [];

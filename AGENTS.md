@@ -72,6 +72,13 @@ Decisions on how a simulated shopper's details are chosen. Anything not listed h
   - `trust_and_credibility`: `reviews`, `customer_photos`, `seller_reputation`
   - `customer_service`: `customer_support`
 
+- **A persona is one versioned JSON document (`personaSchema`) in `personas.persona`,** so its shape can change without a migration, with its description beside it in `personas.description`. Bumping `version` means adding a way to read older documents. Values are copied into the document, with no foreign keys to `locations` or `payment_methods`.
+- **`description` is Markdown, built in code** from the saved facts and what the model writes. It has a fixed opening sentence and headings, and no front matter. The model writes only `product_preferences`, `constraints`, `past_experiences`, `about_you` and `how_you_shop`, and it never chooses a fact. A persona has no email, street address or phone number.
+- **The occupation in the description's opening sentence comes from a lookup,** `apps/api/src/lib/occupation-phrases.json`, written once and reviewed, never from a model at runtime. A new occupation in `templates` needs an entry there.
+- **A location is drawn with an equal chance per postal code,** so cities with more codes are more likely.
+- **`needed_within_days` is drawn from 2, 3, 5, 7, 14 or 30, and `must_confirm` has 3 to 5 items,** each with an equal chance.
+- **`past_experiences` come from three reviews:** one negative, one positive and one of any sentiment. They are rewritten, never quoted.
+
 ## Git and commits
 
 - **Never commit changes directly.** No coding agent may run `git commit` (or otherwise create commits, amend, or push) on its own. Leave changes in the working tree.
@@ -97,7 +104,7 @@ packages/db/
 
 ## Project status
 
-Early build. The monorepo, tooling and database are set up. The database has six tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data), and `locations` (real city, region and postal code rows from GeoNames per country, loaded from `packages/db/data/locations.json`, that a persona's location is drawn from). The API serves, under `/rest/v01`:
+Early build. The monorepo, tooling and database are set up. The database has seven tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data), and `locations` (real city, region and postal code rows from GeoNames per country, loaded from `packages/db/data/locations.json`, that a persona's location is drawn from), and `personas` (the simulated shoppers of a scan, each a versioned JSON document plus a Markdown description). The API serves, under `/rest/v01`:
 
 - `GET /health`
 - `GET /scans`, `GET /scans/:id` and `POST /scans`
@@ -105,6 +112,8 @@ Early build. The monorepo, tooling and database are set up. The database has six
 - `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
 - `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
 - `GET /locations`, filtered and paged the same way (`country`, `city`, `region`, `postalCode`, `source`)
+- `POST /scans/:id/personas` (optional `country` and `count`) and `GET /scans/:id/personas`: create a scan's shoppers, which are written in the background, and list them
+- `GET /personas/:id`
 
 ## Commands
 
@@ -136,7 +145,7 @@ Bun workspaces monorepo. Apps are things that run; packages are imported by apps
 - **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
 - **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `scans.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
 
-- **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges), `src/providers/` model settings (xAI), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
+- **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges), `src/providers/` model settings (xAI and OpenAI, picked with `AI_PROVIDER`), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
 
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 

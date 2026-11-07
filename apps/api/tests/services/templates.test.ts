@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
-import type { ComparisonOperator, ListTemplatesQuery, TemplateFilter } from '@nullcommerce/shared';
+import {
+  type ComparisonOperator,
+  type ListTemplatesQuery,
+  maxPersonaCount,
+  type TemplateFilter,
+} from '@nullcommerce/shared';
 import { createTemplates } from '../../src/services/templates';
 
 const base = {
@@ -156,5 +161,40 @@ describe('createTemplates().list', () => {
 
     expect(seen).toEqual(everything.map((row) => row.id));
     expect(new Set(seen).size).toBe(6);
+  });
+});
+
+describe('createTemplates().pick', () => {
+  const pick = (count: number, seed = 'seed-a') => createTemplates(db).pick({ count, seed });
+  const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
+  test('returns the same templates for the same seed', async () => {
+    expect(ids(await pick(2))).toEqual(ids(await pick(2)));
+  });
+
+  test('never repeats a template', async () => {
+    const picked = ids(await pick(3));
+
+    expect(new Set(picked).size).toBe(3);
+  });
+
+  test('returns fewer when the table has fewer', async () => {
+    expect(await pick(10)).toHaveLength(3);
+  });
+
+  test('gives some seed a different order', async () => {
+    const orders = new Set<string>();
+    for (let i = 0; i < 20; i += 1) orders.add(ids(await pick(3, `seed-${i}`)).join());
+
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  test.each([
+    ['a negative count', -1, 'seed'],
+    ['a count above the maximum', maxPersonaCount + 1, 'seed'],
+    ['a fractional count', 1.5, 'seed'],
+    ['an empty seed', 1, ' '],
+  ])('throws for %s', async (_, count, seed) => {
+    await expect(createTemplates(db).pick({ count, seed })).rejects.toThrow(RangeError);
   });
 });

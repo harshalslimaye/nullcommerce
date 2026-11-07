@@ -392,8 +392,8 @@ Tests live beside `src/`, mirroring it. All rows are made up or taken from the s
 - Other per-country columns (faker locale, device split, currency, city and zip pairs).
 - Drawing a shopper's preference: the per-scan mix weights and the seeded draw belong to the persona
   builder.
-- The `personas.payment_preference` foreign key to `payment_methods.id`; it comes with the personas
-  table.
+- A foreign key from personas to `payment_methods.id`: a persona copies the method's code, so reloading
+  this table can't change a saved persona.
 - Detecting which methods a store shows; that belongs to the store scan or the shopper run.
 - Any route that writes countries or payment methods.
 
@@ -421,8 +421,5 @@ Tests live beside `src/`, mirroring it. All rows are made up or taken from the s
   the runtime's locale data?
 - Who may call `GET /payment-methods`? The API has no authentication today; the data is not
   sensitive, but the same question is open for `/reviews`.
-- Once `personas.payment_preference` references `payment_methods.id`, the loader's delete would
-  break those references (or be blocked by them), even though the re-inserted rows get the same ids.
-  Switch then to upserting by id and deleting only the codes no longer listed.
 - Are the generic labels right ("Bank QR payment" for an unbranded `realtime_bank`, "Mobile wallet"
   for `wallet`)? They are what reports show for those methods.

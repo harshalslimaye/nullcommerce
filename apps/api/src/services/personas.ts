@@ -1,0 +1,242 @@
+import type { PersonaWriterAgent } from '@nullcommerce/ai';
+import { type Db, schema } from '@nullcommerce/db';
+import {
+  type CreatePersonasRequest,
+  type DeviceType,
+  locationCountries,
+  type Sentiment,
+  sentiments,
+} from '@nullcommerce/shared';
+import { and, asc, eq } from 'drizzle-orm';
+import { buildPersona } from '../lib/description';
+import {
+  createSeededFaker,
+  type DrawFactsInput,
+  drawDeviceTypes,
+  drawFacts,
+  fakerRandom,
+  pricedCategories,
+} from '../lib/draw-persona';
+import { pickOne } from '../lib/random';
+import type { LocationService } from './locations';
+import type { PaymentMethodService } from './payment-methods';
+import type { ReviewService } from './reviews';
+import type { TemplateService } from './templates';
+
+const { personas, scans } = schema;
+
+// At most this many model calls at a time, for one scan.
+const maxConcurrentWriters = 3;
+
+export type PersonaServiceOptions = {
+  locations: Pick<LocationService, 'forCountry'>;
+  paymentMethods: Pick<PaymentMethodService, 'forCountry'>;
+  reviews: Pick<ReviewService, 'pick'>;
+  templates: Pick<TemplateService, 'pick'>;
+  // Missing when no model key is set, in which case no personas are created.
+  writePersona?: PersonaWriterAgent;
+  // Receives each background run once started. Tests use it to wait for the run to finish.
+  background?: (run: Promise<void>) => void;
+};
+
+export type CreatePersonasError =
+  | 'not_found'
+  | 'scan_not_ready'
+  | 'personas_exist'
+  | 'model_unavailable'
+  | 'country_required'
+  | 'unsupported_country'
+  | 'no_priced_categories'
+  | 'data_unavailable';
+
+// Background runs save each shopper's failure, so anything reaching here is unexpected (e.g. the
+// database is down). Logged so it does not crash the server.
+const logBackground = (run: Promise<void>) => {
+  run.catch((error) => console.error('Persona background run failed', error));
+};
+
+// Runs `work` on every item, with at most `limit` running at once.
+async function forEachLimited<T>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next] as T;
+      next += 1;
+      await work(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+// How many reviews of each sentiment a shopper gets: one negative, one positive and one of any
+// sentiment. Picked by count, so the third can never repeat one of the others.
+export function reviewCounts(thirdSentiment: Sentiment): Record<Sentiment, number> {
+  const counts: Record<Sentiment, number> = { negative: 1, neutral: 0, positive: 1 };
+  counts[thirdSentiment] += 1;
+  return counts;
+}
+
+// The simulated shoppers of a scan. Rows are saved as loading in the response, then each shopper's
+// facts are drawn and its prose written in the background, so one failed shopper loses only itself.
+// A shopper stays loading if the server restarts during a run, as a scan does.
+export function createPersonas(
+  db: Db,
+  {
+    locations,
+    paymentMethods,
+    reviews,
+    templates,
+    writePersona,
+    background = logBackground,
+  }: PersonaServiceOptions,
+) {
+  // Finishes a shopper, but only one still loading: a late result never overwrites a finished one.
+  const finish = (id: string, values: Partial<typeof personas.$inferInsert>) =>
+    db
+      .update(personas)
+      .set(values)
+      .where(and(eq(personas.id, id), eq(personas.status, 'loading')));
+
+  type Shared = Omit<DrawFactsInput, 'template' | 'deviceType'> & {
+    write: PersonaWriterAgent;
+  };
+
+  const pickReviews = async (seed: string, third: Sentiment) => {
+    const counts = reviewCounts(third);
+    const picked = await Promise.all(
+      sentiments.map((sentiment) =>
+        reviews.pick({ sentiment, category: null, count: counts[sentiment], seed }),
+      ),
+    );
+    return picked.flat().map(({ text, sentiment }) => ({ text, sentiment }));
+  };
+
+  // Draws, writes and saves one shopper. Any error fails only this shopper, with its reason.
+  const writeOne = async (
+    id: string,
+    template: DrawFactsInput['template'],
+    deviceType: DeviceType,
+    { write, ...shared }: Shared,
+  ) => {
+    try {
+      const faker = createSeededFaker(shared.country, id);
+      const facts = drawFacts({ ...shared, template, deviceType }, faker);
+      const third = pickOne(sentiments, fakerRandom(faker));
+      const output = await write({ facts, reviews: await pickReviews(id, third) });
+      const { persona, description } = buildPersona(facts, output);
+
+      await finish(id, { status: 'ready', persona, description });
+    } catch (error) {
+      await finish(id, {
+        status: 'failed',
+        errorKind: 'writing_failed',
+        errorMessage: error instanceof Error ? error.message : String(error),
+        failedAt: new Date(),
+      });
+    }
+  };
+
+  return {
+    // Saves `count` shoppers as loading and starts writing them, or says why it cannot. Nothing is
+    // created when it cannot. The scan stays locked until the rows are saved, so two requests can't
+    // both create personas for one scan.
+    async create(scanId: string, { country: requested, count }: CreatePersonasRequest) {
+      const started = await db.transaction(async (tx) => {
+        const fail = (error: CreatePersonasError) => ({ ok: false as const, error });
+
+        const [scan] = await tx.select().from(scans).where(eq(scans.id, scanId)).for('update');
+        if (!scan) return fail('not_found');
+        if (scan.status !== 'ready' || !scan.profile) return fail('scan_not_ready');
+
+        const [existing] = await tx
+          .select({ id: personas.id })
+          .from(personas)
+          .where(eq(personas.scanId, scanId))
+          .limit(1);
+        if (existing) return fail('personas_exist');
+        if (!writePersona) return fail('model_unavailable');
+
+        const { market, categories: allCategories } = scan.profile;
+        const country = requested ?? market.country;
+        if (!country) return fail('country_required');
+        if (!locationCountries.has(country)) return fail('unsupported_country');
+
+        const categories = pricedCategories(allCategories);
+        if (categories.length === 0 || !market.currency) return fail('no_priced_categories');
+
+        const [picked, locationRows, methods] = await Promise.all([
+          templates.pick({ count, seed: scanId }),
+          locations.forCountry(country),
+          paymentMethods.forCountry(country),
+        ]);
+        if (picked.length < count || locationRows.length === 0 || methods.methods.length === 0) {
+          return fail('data_unavailable');
+        }
+
+        const saved = await tx
+          .insert(personas)
+          .values(picked.map((template) => ({ scanId, templateId: template.id })))
+          .returning();
+
+        const byId = new Map(picked.map((template) => [template.id, template]));
+        const devices = drawDeviceTypes(
+          saved.length,
+          fakerRandom(createSeededFaker(country, scanId)),
+        );
+
+        return {
+          ok: true as const,
+          personas: saved,
+          work: saved.map((persona, index) => ({
+            id: persona.id,
+            template: byId.get(persona.templateId ?? '') as DrawFactsInput['template'],
+            deviceType: devices[index] as DeviceType,
+          })),
+          shared: {
+            write: writePersona,
+            country,
+            currency: market.currency,
+            categories,
+            locations: locationRows,
+            paymentMethods: methods.methods,
+          },
+        };
+      });
+
+      if (!started.ok) return started;
+
+      // After the commit, so a run never sees rows that were rolled back.
+      background(
+        forEachLimited(started.work, maxConcurrentWriters, ({ id, template, deviceType }) =>
+          writeOne(id, template, deviceType, started.shared),
+        ),
+      );
+
+      return { ok: true as const, personas: started.personas };
+    },
+
+    // A scan's shoppers ordered by id, so the list is stable. Null when no scan has this id.
+    async listForScan(scanId: string) {
+      const [scan] = await db.select({ id: scans.id }).from(scans).where(eq(scans.id, scanId));
+      if (!scan) return null;
+
+      return db
+        .select()
+        .from(personas)
+        .where(eq(personas.scanId, scanId))
+        .orderBy(asc(personas.id));
+    },
+
+    // Null when no persona has this id.
+    async get(id: string) {
+      const [persona] = await db.select().from(personas).where(eq(personas.id, id));
+      return persona ?? null;
+    },
+  };
+}
+
+export type PersonaService = ReturnType<typeof createPersonas>;

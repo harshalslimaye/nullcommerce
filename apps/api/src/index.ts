@@ -1,35 +1,43 @@
-import { createXaiConfig } from '@nullcommerce/ai';
+import { createModelConfig, createPersonaWriterAgent } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
 import { createApp } from './app';
 import { createAgentRunner } from './lib/run';
 import { createLocations } from './services/locations';
 import { createPaymentMethods } from './services/payment-methods';
+import { createPersonas } from './services/personas';
 import { createReviews } from './services/reviews';
 import { createScan } from './services/scans';
 import { createTemplates } from './services/templates';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 
-// The agents run only when an xAI key is set, so the API still starts without one.
+// The agents and persona writer run only when a model key is set, so the API still starts without one.
 const efforts = ['none', 'low', 'medium', 'high', 'xhigh'] as const;
 const effort = efforts.find((value) => value === process.env.AI_EFFORTS);
-const runAgents = process.env.AI_TOKEN
-  ? createAgentRunner(
-      createXaiConfig({
-        apiKey: process.env.AI_TOKEN,
-        model: process.env.AI_MODEL ?? '',
-        effort,
-      }),
-    )
+const modelConfig = process.env.AI_TOKEN
+  ? createModelConfig({
+      provider: process.env.AI_PROVIDER,
+      apiKey: process.env.AI_TOKEN,
+      model: process.env.AI_MODEL ?? '',
+      effort,
+    })
   : undefined;
+const runAgents = modelConfig ? createAgentRunner(modelConfig) : undefined;
+const writePersona = modelConfig ? createPersonaWriterAgent({ modelConfig }) : undefined;
+
+const locations = createLocations(db);
+const paymentMethods = createPaymentMethods(db);
+const reviews = createReviews(db);
+const templates = createTemplates(db);
 
 export default {
   port: Number(process.env.PORT ?? 3000),
   fetch: createApp({
-    locations: createLocations(db),
-    paymentMethods: createPaymentMethods(db),
-    reviews: createReviews(db),
+    locations,
+    paymentMethods,
+    personas: createPersonas(db, { locations, paymentMethods, reviews, templates, writePersona }),
+    reviews,
     scans: createScan(db, { runAgents }),
-    templates: createTemplates(db),
+    templates,
   }).fetch,
 };

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@nullcommerce/ai": "workspace:*",
     "@nullcommerce/db": "workspace:*",
     "@nullcommerce/shared": "workspace:*",
