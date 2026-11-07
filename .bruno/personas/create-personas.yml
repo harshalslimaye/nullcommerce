@@ -1,0 +1,24 @@
+info:
+  name: Create personas
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{prefix}}/scans/00000000-0000-0000-0000-000000000000/personas"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "country": "IN",
+        "count": 2
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

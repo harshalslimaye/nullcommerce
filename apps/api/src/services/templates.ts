@@ -1,6 +1,11 @@
 import { type Db, schema } from '@nullcommerce/db';
-import type { ComparisonOperator, ListTemplatesQuery, TemplateFilter } from '@nullcommerce/shared';
-import { and, asc, eq, gt, gte, lt, lte, ne, type SQLWrapper } from 'drizzle-orm';
+import {
+  type ComparisonOperator,
+  type ListTemplatesQuery,
+  maxPersonaCount,
+  type TemplateFilter,
+} from '@nullcommerce/shared';
+import { and, asc, eq, gt, gte, lt, lte, ne, type SQLWrapper, sql } from 'drizzle-orm';
 
 const { templates } = schema;
 
@@ -31,6 +36,21 @@ export function createTemplates(db: Db) {
         .orderBy(asc(templates.age), asc(templates.id))
         .limit(top)
         .offset(skip);
+    },
+
+    // Chooses `count` templates for a scan's shoppers, the same ones for the same arguments. Never
+    // repeats a template, and returns fewer than `count` if the table has fewer.
+    async pick({ count, seed }: { count: number; seed: string }) {
+      if (!Number.isInteger(count) || count < 0 || count > maxPersonaCount) {
+        throw new RangeError(`count must be 0 to ${maxPersonaCount}`);
+      }
+      if (seed.trim() === '') throw new RangeError('seed must not be empty');
+
+      return db
+        .select()
+        .from(templates)
+        .orderBy(sql`md5(${templates.id}::text || ${seed})`, asc(templates.id))
+        .limit(count);
     },
   };
 }

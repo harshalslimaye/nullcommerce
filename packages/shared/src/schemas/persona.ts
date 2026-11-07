@@ -1,3 +1,8 @@
+import { z } from 'zod';
+import { locationCountries } from './location';
+import { countryIsoPattern, paymentMethodCodePattern } from './payment';
+import { templateSchema } from './template';
+
 // How much time a simulated shopper has to browse, as one of four tiers. Each tier is a budget the
 // runner enforces: at most `max_pages` page loads, of which at most `max_products_opened` are
 // different product pages.
@@ -23,6 +28,131 @@ export const mustConfirmGroups = {
 
 export const mustConfirmItems: MustConfirm[] = Object.values(mustConfirmGroups).flat();
 
+// The device a simulated shopper uses. The browser emulates it, so it is never only a label.
+export const deviceTypes = ['mobile', 'desktop'] as const;
+
+// A persona's facts are drawn at once, but its prose is written after the response, so each one
+// starts loading and ends ready or failed.
+export const personaStatuses = ['loading', 'ready', 'failed'] as const;
+
+// How soon a shopper may need the product, in days. Each value is equally likely.
+export const neededWithinDays = [2, 3, 5, 7, 14, 30] as const;
+
+export const defaultPersonaCount = 10;
+export const maxPersonaCount = 50;
+export const maxPastExperienceLength = 400;
+
+const text = z.string().trim().min(1);
+const iso = z.string().regex(countryIsoPattern);
+const pastExperience = text.max(maxPastExperienceLength);
+
+// Code adds the headings, so a section of a description is only paragraphs and lists.
+const markdownHeading = /^ {0,3}#{1,6}(\s|$)/m;
+const markdownLinkOrImage = /!?\[[^\]]*\]\([^)]*\)/;
+const bareUrl = /\bhttps?:\/\//i;
+const htmlTag = /<\/?[a-z][^>]*>/i;
+
+const markdownBody = text.superRefine((value, ctx) => {
+  if (markdownHeading.test(value)) {
+    ctx.addIssue({ code: 'custom', message: 'Must not contain a heading' });
+  }
+  if (markdownLinkOrImage.test(value) || bareUrl.test(value)) {
+    ctx.addIssue({ code: 'custom', message: 'Must not contain a link or image' });
+  }
+  if (htmlTag.test(value)) {
+    ctx.addIssue({ code: 'custom', message: 'Must not contain HTML' });
+  }
+});
+
+// One simulated shopper's facts, saved as a versioned document so the shape can change without a
+// migration. This checks shape, not how values were chosen: `pickBrowsingBudget`, for example, is
+// what keeps the browsing limits to the four tiers. A persona has no email, address or phone
+// number, because a shopper never fills in a form with them.
+export const personaSchema = z
+  .strictObject({
+    version: z.literal(1),
+    identity: templateSchema
+      .pick({
+        age: true,
+        gender: true,
+        occupation: true,
+        marital_status: true,
+        children: true,
+        income_level: true,
+      })
+      .extend({
+        name: text,
+        country: iso,
+        city: text,
+        zip: text,
+      }),
+    digital_behavior: z.strictObject({
+      device_type: z.enum(deviceTypes),
+      payment_preference: z.string().regex(paymentMethodCodePattern),
+      browsing: z.strictObject({
+        max_products_opened: z.number().int().min(1),
+        max_pages: z.number().int().min(1),
+      }),
+    }),
+    mission: z.strictObject({
+      // The name of one of the scan's categories.
+      product_interest: text,
+      budget: z
+        .strictObject({
+          min: z.number().positive(),
+          max: z.number().positive(),
+          currency: z.string().regex(/^[A-Z]{3}$/),
+        })
+        .refine(({ min, max }) => min <= max, {
+          message: 'Expected min <= max',
+          path: ['min'],
+        }),
+      needed_within_days: z.number().int().min(1),
+      product_preferences: z.array(text),
+      // Anything about the product itself, such as its size or material.
+      constraints: z.array(text),
+      must_confirm: z
+        .array(z.enum(mustConfirmItems as [MustConfirm, ...MustConfirm[]]))
+        .refine((items) => new Set(items).size === items.length, {
+          message: 'Lists an item twice',
+        }),
+    }),
+    past_experiences: z.array(pastExperience),
+  })
+  .superRefine(({ identity }, ctx) => {
+    const rules = locationCountries.get(identity.country);
+    if (!rules) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Not a supported country',
+        path: ['identity', 'country'],
+      });
+    } else if (!rules.postalCodePattern.test(identity.zip)) {
+      ctx.addIssue({ code: 'custom', message: 'Malformed zip', path: ['identity', 'zip'] });
+    }
+  });
+
+// What the model writes for one shopper. Everything else about the shopper is drawn in code.
+export const personaWriterOutputSchema = z.strictObject({
+  product_preferences: z.array(text).length(2),
+  constraints: z.array(text).length(2),
+  past_experiences: z.array(pastExperience).min(1),
+  about_you: markdownBody,
+  how_you_shop: markdownBody,
+});
+
+// The path parameters of fetching one persona. A malformed id is rejected here rather than reaching
+// the database, which cannot cast it to a uuid.
+export const personaIdParamSchema = z.strictObject({
+  id: z.uuid(),
+});
+
+// The body of creating a scan's personas. Without a country, the scan's own is used.
+export const createPersonasRequestSchema = z.strictObject({
+  country: iso.optional(),
+  count: z.number().int().min(1).max(maxPersonaCount).default(defaultPersonaCount),
+});
+
 export type BrowsingTier = (typeof browsingTiers)[number];
 export type MustConfirmGroup = keyof typeof mustConfirmGroups;
 export type MustConfirm = (typeof mustConfirmGroups)[MustConfirmGroup][number];
@@ -31,3 +161,12 @@ export type BrowsingBudget = {
   max_pages: number;
   max_products_opened: number;
 };
+export type DeviceType = (typeof deviceTypes)[number];
+export type PersonaStatus = (typeof personaStatuses)[number];
+export type Persona = z.infer<typeof personaSchema>;
+// A persona as drawn in code, before the model writes its preferences, constraints and experiences.
+export type PersonaFacts = Omit<Persona, 'mission' | 'past_experiences'> & {
+  mission: Omit<Persona['mission'], 'product_preferences' | 'constraints'>;
+};
+export type PersonaWriterOutput = z.infer<typeof personaWriterOutputSchema>;
+export type CreatePersonasRequest = z.infer<typeof createPersonasRequestSchema>;

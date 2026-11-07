@@ -2,6 +2,7 @@
 export * from './countries';
 export * from './locations';
 export * from './payment-methods';
+export * from './personas';
 export * from './reviews';
 export * from './scans';
 export * from './templates';
