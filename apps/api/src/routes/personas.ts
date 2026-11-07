@@ -9,7 +9,6 @@ import type { CreatePersonasError, PersonaService } from '../services/personas';
 const errorStatuses = {
   not_found: 404,
   scan_not_ready: 409,
-  personas_exist: 409,
   country_required: 422,
   unsupported_country: 422,
   no_priced_categories: 422,

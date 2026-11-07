@@ -259,7 +259,7 @@ New file: `apps/api/src/services/personas.ts`:
 ### `create(scanId, request)`
 
 1. Load the scan, locked for the rest of the transaction so two requests cannot both create personas.
-2. Check, in this order: the scan exists; it is `ready`; it has no personas; a model is configured; the
+2. Check, in this order: the scan exists; it is `ready`; it has no personas or some failed ones; a model is configured; the
    country is present and supported; at least one category has a usable price range; `templates`,
    `locations` and `payment_methods` have the rows it needs.
 3. Pick the templates and insert `count` rows as `loading`, with `template_id`. Return them.
@@ -268,6 +268,18 @@ New file: `apps/api/src/services/personas.ts`:
    reason. A shopper is only finished while it is still `loading`, as with scans.
 
 Like a scan, a shopper stays `loading` if the server restarts mid-run.
+
+### A second request
+
+A scan gets its shoppers only once, and a later request never adds any, so `count` is ignored:
+
+- **Some shoppers failed:** only those are written again, keeping their row, template and drawn facts. The
+  devices keep the scan split evenly, and the country follows the shoppers already finished. Ready shoppers
+  are left as they are.
+- **None failed:** nothing changes and no model is called, even with no key set. A shopper still `loading` is
+  left alone, so one stranded by a restart stays `loading`.
+
+The response is every row of the scan, ordered by `id`.
 
 ### `listForScan(scanId)` and `get(id)`
 
@@ -285,11 +297,10 @@ Body: `{ "country": "IN", "count": 10 }`, both optional.
 
 | Status | `error`                | When                                                   |
 | ------ | ---------------------- | ------------------------------------------------------ |
-| `200`  |                        | The new rows, all `loading`                            |
+| `200`  |                        | The scan's rows; see "A second request" below          |
 | `400`  | `invalid_request`      | A malformed id or body                                 |
 | `404`  | `not_found`            | No scan has this id                                    |
 | `409`  | `scan_not_ready`       | The scan is `loading` or `failed`                      |
-| `409`  | `personas_exist`       | The scan already has personas                          |
 | `422`  | `country_required`     | The scan found no country and the request gives none   |
 | `422`  | `unsupported_country`  | The country is not in `locationCountries`              |
 | `422`  | `no_priced_categories` | No category has a usable price range                   |
@@ -349,7 +360,7 @@ key, because the value is now copied into the document.
 - The shopper runner, its fixed prompt template, and the step note and final report schemas.
 - Browser emulation of the device, and blocking checkout, payment and sign-up at the browser layer.
 - The merchant adjusting the shopper mix (ages, budgets and so on), beyond `country` and `count`.
-- Regenerating, editing or deleting personas, including retrying a failed shopper.
+- Regenerating ready personas, editing them or deleting them. Only failed shoppers can be written again.
 - Verifying that the merchant owns the store. It must be in place before any shopper visits a store.
 - Filtering personas in the API, and a separate `tier` column.
 

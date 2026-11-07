@@ -30,7 +30,7 @@ Return:
 
 - product_preferences: exactly 2 desirable product qualities relevant to product_interest and the budget. These are nice-to-have preferences, not firm requirements. Examples: "Lightweight", "Easy to clean". Avoid arbitrary technical specifications. Do not duplicate constraints or must_confirm items.
 
-- constraints: exactly 2 firm requirements about the product itself, such as its size, material or features, relevant to product_interest and the budget. Keep them realistic and answerable from a product page. Do not cover price, delivery, returns, reviews or payment.
+- constraints: exactly 2 firm requirements the product itself must meet for this shopper to buy it, each a concrete attribute such as its size, material, type or features. Each must fit product_interest and the budget, and rule out some products in that category. Write "At least 50 ml", never "The volume is clearly stated": never ask for information to be shown, stated or described. Do not restate the category, such as "Must be a perfume". Do not cover price, delivery, returns, reviews or payment.
 
 - past_experiences: exactly one experience per review, preserving their order. Return an empty array if there are no reviews. Each experience must be at most 400 characters. Describe what happened to the shopper in natural past tense. Preserve the review's outcome, sentiment and intensity; minor inconveniences must remain minor. Use your own wording; do not quote or closely paraphrase the review. You may adapt the product type for plausibility, but never invent additional outcomes or consequences. Omit brands, store names and prices.
 

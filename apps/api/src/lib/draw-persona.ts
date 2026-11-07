@@ -60,17 +60,27 @@ export const fakerRandom =
     faker.number.float();
 
 // One device per shopper, split evenly and shuffled. An odd count's extra shopper gets either one.
-export function drawDeviceTypes(count: number, random: Random = Math.random): DeviceType[] {
+// `taken` holds the devices a scan's finished shoppers already have, so the scan stays split evenly.
+export function drawDeviceTypes(
+  count: number,
+  random: Random = Math.random,
+  taken: readonly DeviceType[] = [],
+): DeviceType[] {
   if (!Number.isInteger(count) || count < 0) {
     throw new RangeError(`Expected a whole number of shoppers, but got ${count}`);
   }
 
-  const half = Math.floor(count / 2);
+  const [first, second] = deviceTypes;
+  const firstTaken = taken.filter((device) => device === first).length;
+  const secondTaken = taken.length - firstTaken;
+  const catchUp = Math.min(count, Math.abs(firstTaken - secondTaken));
+  const half = Math.floor((count - catchUp) / 2);
   const devices: DeviceType[] = [
-    ...Array.from({ length: half }, () => deviceTypes[0]),
-    ...Array.from({ length: half }, () => deviceTypes[1]),
+    ...Array.from({ length: catchUp }, () => (firstTaken < secondTaken ? first : second)),
+    ...Array.from({ length: half }, () => first),
+    ...Array.from({ length: half }, () => second),
   ];
-  if (count % 2 === 1) devices.push(pickOne(deviceTypes, random));
+  if ((count - catchUp) % 2 === 1) devices.push(pickOne(deviceTypes, random));
 
   for (let i = devices.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));

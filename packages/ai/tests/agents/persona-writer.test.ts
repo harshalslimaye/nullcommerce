@@ -102,6 +102,11 @@ describe('PERSONA_WRITER_INSTRUCTIONS', () => {
       'Never instruct the shopper to add to cart, check out, pay',
     ],
     ['stops at the decision', 'Stop at the purchase decision'],
+    [
+      'keeps constraints on the product',
+      'never ask for information to be shown, stated or described',
+    ],
+    ['does not restate the category', 'Do not restate the category'],
     ['limits the Markdown', 'No headings, links, images or HTML'],
   ])('%s', (_, phrase) => {
     expect(PERSONA_WRITER_INSTRUCTIONS).toContain(phrase);

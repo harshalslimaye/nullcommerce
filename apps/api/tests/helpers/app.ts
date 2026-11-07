@@ -47,6 +47,10 @@ export const stubTemplateService: TemplateService = {
   async pick() {
     return [];
   },
+
+  async byIds() {
+    return [];
+  },
 };
 
 // A service that returns no reviews, so route tests need no database.

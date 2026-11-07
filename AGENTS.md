@@ -75,6 +75,7 @@ Decisions on how a simulated shopper's details are chosen. Anything not listed h
 - **A persona is one versioned JSON document (`personaSchema`) in `personas.persona`,** so its shape can change without a migration, with its description beside it in `personas.description`. Bumping `version` means adding a way to read older documents. Values are copied into the document, with no foreign keys to `locations` or `payment_methods`.
 - **`description` is Markdown, built in code** from the saved facts and what the model writes. It has a fixed opening sentence and headings, and no front matter. The model writes only `product_preferences`, `constraints`, `past_experiences`, `about_you` and `how_you_shop`, and it never chooses a fact. A persona has no email, street address or phone number.
 - **The occupation in the description's opening sentence comes from a lookup,** `apps/api/src/lib/occupation-phrases.json`, written once and reviewed, never from a model at runtime. A new occupation in `templates` needs an entry there.
+- **A scan gets its shoppers only once.** A repeat request writes its failed shoppers again and leaves the rest alone, and does nothing when none failed. It never adds shoppers, so `count` is ignored.
 - **A location is drawn with an equal chance per postal code,** so cities with more codes are more likely.
 - **`needed_within_days` is drawn from 2, 3, 5, 7, 14 or 30, and `must_confirm` has 3 to 5 items,** each with an equal chance.
 - **`past_experiences` come from three reviews:** one negative, one positive and one of any sentiment. They are rewritten, never quoted.
@@ -112,7 +113,7 @@ Early build. The monorepo, tooling and database are set up. The database has sev
 - `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
 - `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
 - `GET /locations`, filtered and paged the same way (`country`, `city`, `region`, `postalCode`, `source`)
-- `POST /scans/:id/personas` (optional `country` and `count`) and `GET /scans/:id/personas`: create a scan's shoppers, which are written in the background, and list them
+- `POST /scans/:id/personas` (optional `country` and `count`) and `GET /scans/:id/personas`: create a scan's shoppers, which are written in the background, and list them. A repeat `POST` writes only the failed shoppers again
 - `GET /personas/:id`
 
 ## Commands

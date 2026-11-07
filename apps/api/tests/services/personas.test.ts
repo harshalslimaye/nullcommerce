@@ -303,19 +303,201 @@ describe('createPersonas().create', () => {
     expect(await saved()).toEqual(before);
   });
 
-  test('refuses a second request', async () => {
-    const scanId = await addScan();
-    const { service, settled } = setup();
+  describe('a second request', () => {
+    // A service whose writer fails while `failing` is on, and counts its calls.
+    const flaky = (failing: (call: number) => boolean) => {
+      const state = { calls: 0, on: true };
+      const { service, settled } = setup({
+        writePersona: async (input) => {
+          state.calls += 1;
+          if (state.on && failing(state.calls)) throw new Error('No answer from the model');
+          return written(input.reviews.length);
+        },
+      });
+      return { service, settled, state };
+    };
 
-    await service.create(scanId, { count: 2 });
-    const second = await service.create(scanId, { count: 2 });
-    await settled();
+    test('writes only the failed shoppers again, and leaves the rest as they were', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky((call) => call === 2);
+      await service.create(scanId, { count: 4 });
+      await settled();
+      const before = await saved();
+      const failedBefore = before.find((row) => row.status === 'failed');
+      state.on = false;
+      state.calls = 0;
 
-    expect(second).toEqual({ ok: false, error: 'personas_exist' });
-    expect(await saved()).toHaveLength(2);
+      const second = await service.create(scanId, { count: 4 });
+
+      expect(second.ok && second.personas.map((row) => row.id)).toEqual(
+        before.map((row) => row.id).sort(),
+      );
+      expect(second.ok && second.personas.find((row) => row.id === failedBefore?.id)).toMatchObject(
+        { status: 'loading', errorKind: null, errorMessage: null, failedAt: null },
+      );
+      await settled();
+
+      const after = await saved();
+      expect(state.calls).toBe(1);
+      expect(after).toHaveLength(4);
+      expect(after.every((row) => row.status === 'ready')).toBe(true);
+      expect(after.find((row) => row.id === failedBefore?.id)?.templateId).toBe(
+        failedBefore?.templateId ?? '',
+      );
+      for (const row of before.filter(({ status }) => status === 'ready')) {
+        expect(after.find(({ id }) => id === row.id)).toEqual(row);
+      }
+    });
+
+    test('does nothing when every shopper is ready', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky(() => false);
+      await service.create(scanId, { count: 2 });
+      await settled();
+      const before = await saved();
+      state.calls = 0;
+
+      const second = await service.create(scanId, { count: 5 });
+      await settled();
+
+      expect(second.ok && second.personas).toHaveLength(2);
+      expect(state.calls).toBe(0);
+      expect(await saved()).toEqual(expect.arrayContaining(before));
+      expect(await saved()).toHaveLength(2);
+    });
+
+    test('does nothing without a model when every shopper is ready', async () => {
+      const scanId = await addScan();
+      const first = setup();
+      await first.service.create(scanId, { count: 2 });
+      await first.settled();
+
+      const second = await setup({ writePersona: undefined }).service.create(scanId, { count: 2 });
+
+      expect(second.ok).toBe(true);
+    });
+
+    test('leaves a shopper that is still loading alone', async () => {
+      const scanId = await addScan();
+      await db.insert(personas).values({ scanId });
+      const { service, settled, state } = flaky(() => false);
+
+      const second = await service.create(scanId, { count: 2 });
+      await settled();
+
+      expect(second.ok && second.personas).toHaveLength(1);
+      expect(state.calls).toBe(0);
+      expect(await saved()).toMatchObject([{ status: 'loading' }]);
+    });
+
+    test('ignores the count, so a scan keeps its number of shoppers', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky((call) => call === 1);
+      await service.create(scanId, { count: 2 });
+      await settled();
+      state.on = false;
+
+      await service.create(scanId, { count: 5 });
+      await settled();
+
+      expect(await saved()).toHaveLength(2);
+    });
+
+    test('keeps the scan’s devices split evenly', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky((call) => call <= 3);
+      await service.create(scanId, { count: 6 });
+      await settled();
+      state.on = false;
+
+      await service.create(scanId, { count: 6 });
+      await settled();
+
+      const devices = (await saved()).map((row) => row.persona?.digital_behavior.device_type);
+      expect(devices.filter((device) => device === 'mobile')).toHaveLength(3);
+      expect(devices.filter((device) => device === 'desktop')).toHaveLength(3);
+    });
+
+    test('follows the country of the shoppers already finished', async () => {
+      const scanId = await addScan({
+        profile: profile({ market: { country: null, language: 'en-IN', currency: 'INR' } }),
+      });
+      const { service, settled, state } = flaky((call) => call === 1);
+      await service.create(scanId, { country: 'IN', count: 2 });
+      await settled();
+      state.on = false;
+
+      const second = await service.create(scanId, { count: 2 });
+      await settled();
+
+      expect(second.ok).toBe(true);
+      expect((await saved()).map((row) => row.persona?.identity.country)).toEqual(['IN', 'IN']);
+    });
+
+    test('a shopper that fails again stays failed, with the new reason', async () => {
+      const scanId = await addScan();
+      let reason = 'First reason';
+      const { service, settled } = setup({
+        writePersona: async () => {
+          throw new Error(reason);
+        },
+      });
+      await service.create(scanId, { count: 1 });
+      await settled();
+      reason = 'Second reason';
+
+      await service.create(scanId, { count: 1 });
+      await settled();
+
+      expect(await saved()).toMatchObject([{ status: 'failed', errorMessage: 'Second reason' }]);
+    });
+
+    test('lets only one of two requests at the same time write a failed shopper again', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky((call) => call === 1);
+      await service.create(scanId, { count: 1 });
+      await settled();
+      state.on = false;
+      state.calls = 0;
+
+      await Promise.all([
+        service.create(scanId, { count: 1 }),
+        service.create(scanId, { count: 1 }),
+      ]);
+      await settled();
+
+      expect(state.calls).toBe(1);
+    });
+
+    test('changes nothing when no model is configured', async () => {
+      const scanId = await addScan();
+      const { service, settled } = flaky((call) => call === 1);
+      await service.create(scanId, { count: 1 });
+      await settled();
+
+      const second = await setup({ writePersona: undefined }).service.create(scanId, { count: 1 });
+
+      expect(second).toEqual({ ok: false, error: 'model_unavailable' });
+      expect(await saved()).toMatchObject([{ status: 'failed' }]);
+    });
+
+    test('changes nothing when a failed shopper’s template is gone', async () => {
+      const scanId = await addScan();
+      const { service, settled, state } = flaky(() => true);
+      await service.create(scanId, { count: 1 });
+      await settled();
+      await db.delete(templates);
+      state.on = false;
+
+      const second = await service.create(scanId, { count: 1 });
+      await settled();
+
+      expect(second).toEqual({ ok: false, error: 'data_unavailable' });
+      expect(await saved()).toMatchObject([{ status: 'failed' }]);
+    });
   });
 
-  test('lets only one of two requests at the same time create personas', async () => {
+  test('two requests at the same time create the shoppers only once', async () => {
     const scanId = await addScan();
     const { service, settled } = setup();
 
@@ -325,7 +507,7 @@ describe('createPersonas().create', () => {
     ]);
     await settled();
 
-    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.every((result) => result.ok)).toBe(true);
     expect(await saved()).toHaveLength(2);
   });
 
