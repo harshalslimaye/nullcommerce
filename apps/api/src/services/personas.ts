@@ -4,6 +4,7 @@ import {
   type CreatePersonasRequest,
   type DeviceType,
   locationCountries,
+  readPersona,
   type Sentiment,
   sentiments,
 } from '@nullcommerce/shared';
@@ -82,6 +83,12 @@ export function reviewCounts(thirdSentiment: Sentiment): Record<Sentiment, numbe
 // The simulated shoppers of a scan. Rows are saved as loading in the response, then each shopper's
 // facts are drawn and its prose written in the background, so one failed shopper loses only itself.
 // A shopper left loading by a server restart is failed at startup (see lib/recover.ts), as a scan is.
+// Saved documents may be an older version; the API always returns the current one.
+const asCurrentVersion = (row: typeof personas.$inferSelect) => ({
+  ...row,
+  persona: row.persona ? readPersona(row.persona) : null,
+});
+
 export function createPersonas(
   db: Db,
   {
@@ -254,17 +261,18 @@ export function createPersonas(
       const [scan] = await db.select({ id: scans.id }).from(scans).where(eq(scans.id, scanId));
       if (!scan) return null;
 
-      return db
+      const rows = await db
         .select()
         .from(personas)
         .where(eq(personas.scanId, scanId))
         .orderBy(asc(personas.id));
+      return rows.map(asCurrentVersion);
     },
 
     // Null when no persona has this id.
     async get(id: string) {
       const [persona] = await db.select().from(personas).where(eq(personas.id, id));
-      return persona ?? null;
+      return persona ? asCurrentVersion(persona) : null;
     },
   };
 }

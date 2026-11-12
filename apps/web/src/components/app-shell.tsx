@@ -4,7 +4,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { scansQuery } from '../lib/queries';
 import { isRunning, scanStates, toRows } from '../lib/scans';
 import { type ThemeChoice, useTheme } from '../lib/theme';
-import { ListIcon, MenuIcon, OverviewIcon, ReportIcon, SidebarIcon } from './icons';
+import { ListIcon, MenuIcon, OverviewIcon, ReportIcon, ShoppersIcon, SidebarIcon } from './icons';
 import { StatusDot } from './status-badge';
 
 const MenuContext = createContext<() => void>(() => undefined);
@@ -89,12 +89,36 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           <Link
             to="/scans/$scanId"
             params={{ scanId: current.id }}
+            activeOptions={{ exact: true }}
             className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-ink no-underline hover:bg-hover hover:text-ink"
             activeProps={{ className: 'bg-active !text-primary font-semibold hover:bg-active' }}
           >
             <OverviewIcon className="shrink-0" />
             <span>Overview</span>
           </Link>
+          {current.shoppers ? (
+            <Link
+              to="/scans/$scanId/shoppers"
+              params={{ scanId: current.id }}
+              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-ink no-underline hover:bg-hover hover:text-ink"
+              activeProps={{ className: 'bg-active !text-primary font-semibold hover:bg-active' }}
+            >
+              <ShoppersIcon className="shrink-0" />
+              <span className="flex-1">Shoppers</span>
+              <span className="text-xs text-stone">{current.shoppers}</span>
+            </Link>
+          ) : (
+            <div
+              aria-disabled="true"
+              className="flex items-start gap-2.5 rounded-lg px-2.5 py-[9px] text-sm font-medium text-stone"
+            >
+              <ShoppersIcon className="shrink-0" />
+              <span className="flex flex-col gap-0.5">
+                <span>Shoppers</span>
+                <span className="text-xs font-normal">once they're created</span>
+              </span>
+            </div>
+          )}
           <div
             aria-disabled="true"
             className="flex items-start gap-2.5 rounded-lg px-2.5 py-[9px] text-sm font-medium text-stone"
@@ -193,7 +217,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-export type Crumb = { label: string; to?: '/scans' };
+export type Crumb =
+  | { label: string }
+  | { label: string; to: '/scans' }
+  | { label: string; to: '/scans/$scanId'; scanId: string };
+
+const crumbClass = 'font-medium text-stone no-underline hover:text-primary-hover';
 
 // A page title, or breadcrumbs for a page inside a scan.
 export function PageHeader({
@@ -225,14 +254,21 @@ export function PageHeader({
             {crumbs.map((crumb, index) => (
               <span key={crumb.label} className="flex min-w-0 items-center gap-2">
                 {index > 0 && <span className="text-stone">/</span>}
-                {crumb.to ? (
+                {'scanId' in crumb && (
                   <Link
                     to={crumb.to}
-                    className="font-medium text-stone no-underline hover:text-primary-hover"
+                    params={{ scanId: crumb.scanId }}
+                    className={`${crumbClass} truncate`}
                   >
                     {crumb.label}
                   </Link>
-                ) : (
+                )}
+                {'to' in crumb && !('scanId' in crumb) && (
+                  <Link to={crumb.to} className={crumbClass}>
+                    {crumb.label}
+                  </Link>
+                )}
+                {!('to' in crumb) && (
                   <span aria-current="page" className="truncate font-semibold">
                     {crumb.label}
                   </span>

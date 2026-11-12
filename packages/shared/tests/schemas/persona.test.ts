@@ -10,6 +10,7 @@ import {
   mustConfirmItems,
   personaSchema,
   personaWriterOutputSchema,
+  readPersona,
 } from '../../src/schemas/persona';
 
 describe('mustConfirmItems', () => {
@@ -46,7 +47,7 @@ describe('browsingBudgets', () => {
 });
 
 const persona = () => ({
-  version: 1,
+  version: 2,
   identity: {
     name: 'Test Shopper',
     age: 34,
@@ -57,6 +58,7 @@ const persona = () => ({
     income_level: 'upper_middle',
     country: 'IN',
     city: 'Pune City',
+    region: 'Maharashtra' as string | null,
     zip: '411001',
   },
   digital_behavior: {
@@ -112,7 +114,9 @@ describe('personaSchema', () => {
   });
 
   test.each<[string, (sample: Sample) => void]>([
-    ['another version', (s) => Object.assign(s, { version: 2 })],
+    ['another version', (s) => Object.assign(s, { version: 3 })],
+    ['no region in a country that needs one', (s) => Object.assign(s.identity, { region: null })],
+    ['an empty region', (s) => Object.assign(s.identity, { region: ' ' })],
     ['an empty name', (s) => Object.assign(s.identity, { name: ' ' })],
     ['an age under 18', (s) => Object.assign(s.identity, { age: 17 })],
     ['an unknown gender', (s) => Object.assign(s.identity, { gender: 'other' })],
@@ -167,6 +171,30 @@ describe('personaSchema', () => {
     expect(issues((s) => Object.assign(s.identity, { country: 'US' }))).toEqual([
       'Not a supported country',
     ]);
+  });
+});
+
+describe('readPersona', () => {
+  // As saved before version 2: no region.
+  const versionOne = () => {
+    const { region: _, ...identity } = persona().identity;
+    return { ...persona(), version: 1, identity };
+  };
+
+  test('returns a current document unchanged', () => {
+    expect(readPersona(persona()) as unknown).toEqual(persona());
+  });
+
+  test('reads a version 1 document as the current version, with no region', () => {
+    expect(readPersona(versionOne()) as unknown).toEqual({
+      ...persona(),
+      identity: { ...persona().identity, region: null },
+    });
+  });
+
+  test('throws on a document that is neither version', () => {
+    expect(() => readPersona({ ...persona(), version: 3 })).toThrow();
+    expect(() => readPersona({ ...versionOne(), identity: { name: 'x' } })).toThrow();
   });
 });
 

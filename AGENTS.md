@@ -72,9 +72,9 @@ Decisions on how a simulated shopper's details are chosen. Anything not listed h
   - `trust_and_credibility`: `reviews`, `customer_photos`, `seller_reputation`
   - `customer_service`: `customer_support`
 
-- **A persona is one versioned JSON document (`personaSchema`) in `personas.persona`,** so its shape can change without a migration, with its description beside it in `personas.description`. Bumping `version` means adding a way to read older documents. Values are copied into the document, with no foreign keys to `locations` or `payment_methods`.
+- **A persona is one versioned JSON document (`personaSchema`) in `personas.persona`,** so its shape can change without a migration, with its description beside it in `personas.description`. Bumping `version` means adding a way to read older documents: `readPersona` turns any saved version into the current one, and the API returns only the current one. Version 2 added `identity.region`; version 1 documents read with `region: null`. Values are copied into the document, with no foreign keys to `locations` or `payment_methods`.
 - **`description` is Markdown, built in code** from the saved facts and what the model writes. It has a fixed opening sentence and headings, and no front matter. The model writes only `product_preferences`, `constraints`, `past_experiences`, `about_you` and `how_you_shop`, and it never chooses a fact. A persona has no email, street address or phone number.
-- **The occupation in the description's opening sentence comes from a lookup,** `apps/api/src/lib/occupation-phrases.json`, written once and reviewed, never from a model at runtime. A new occupation in `templates` needs an entry there.
+- **The occupation in the description's opening sentence comes from a lookup,** `packages/shared/src/lib/occupation-phrases.json`, written once and reviewed, never from a model at runtime. A new occupation in `templates` needs an entry there.
 - **A scan gets its shoppers only once.** A repeat request writes its failed shoppers again and leaves the rest alone, and does nothing when none failed. It never adds shoppers, so `count` is ignored.
 - **A location is drawn with an equal chance per postal code,** so cities with more codes are more likely.
 - **`needed_within_days` is drawn from 2, 3, 5, 7, 14 or 30, and `must_confirm` has 3 to 5 items,** each with an equal chance.
@@ -118,7 +118,7 @@ Early build. The monorepo, tooling and database are set up. The database has sev
 
 Scans and shoppers are finished by background runs inside the API process. A scan fails at once (`model_unavailable`) when no model key is set, and on startup the API fails anything still loading (`interrupted`, `apps/api/src/lib/recover.ts`), since its run was lost. This assumes a single API process.
 
-The web app (`apps/web`) has the scans list and a scan's Overview so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
+The web app (`apps/web`) has the scans list, a scan's Overview and its Shoppers page so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
 
 ## Commands
 

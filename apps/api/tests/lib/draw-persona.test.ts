@@ -31,8 +31,8 @@ const input = (overrides: Partial<DrawFactsInput> = {}): DrawFactsInput => ({
   currency: 'INR',
   categories: [luggage],
   locations: [
-    { city: 'Testpur', postalCode: '411001' },
-    { city: 'Otherabad', postalCode: '560001' },
+    { city: 'Testpur', region: 'Test State', postalCode: '411001' },
+    { city: 'Otherabad', region: 'Test State', postalCode: '560001' },
   ],
   paymentMethods: [{ code: 'upi' }, { code: 'debit_card' }],
   deviceType: 'mobile',
