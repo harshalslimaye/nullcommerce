@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, useParams, useRouterState } from '@tanstack/react-router';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { scansQuery } from '../lib/queries';
 import { isRunning, scanStates, toRows } from '../lib/scans';
 import { type ThemeChoice, useTheme } from '../lib/theme';
-import { ListIcon, MenuIcon, SidebarIcon } from './icons';
+import { ListIcon, MenuIcon, OverviewIcon, ReportIcon, SidebarIcon } from './icons';
 import { StatusDot } from './status-badge';
 
 const MenuContext = createContext<() => void>(() => undefined);
@@ -18,7 +18,10 @@ const themeChoices: { value: ThemeChoice; label: string }[] = [
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const [theme, setTheme] = useTheme();
   const { data: scans = [] } = useQuery(scansQuery);
-  const running = toRows(scans, new Date()).filter((row) => isRunning(row.state));
+  const rows = toRows(scans, new Date());
+  const running = rows.filter((row) => isRunning(row.state));
+  const { scanId } = useParams({ strict: false });
+  const current = rows.find((row) => row.id === scanId);
 
   return (
     <aside
@@ -63,6 +66,8 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       <nav className="flex flex-col gap-0.5 px-3 py-1">
         <Link
           to="/scans"
+          // Only on the list itself: inside a scan, the scan's own section is highlighted.
+          activeOptions={{ exact: true }}
           title={collapsed ? 'Scans' : undefined}
           className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-ink no-underline hover:bg-hover hover:text-ink"
           activeProps={{ className: 'bg-active !text-primary font-semibold hover:bg-active' }}
@@ -71,6 +76,37 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           {!collapsed && <span>Scans</span>}
         </Link>
       </nav>
+
+      {!collapsed && current && (
+        <div className="mx-3 mt-5 flex flex-col gap-0.5 border-t border-border pt-4">
+          <div className="flex flex-col gap-1 px-2.5 pb-2.5">
+            <span className="truncate text-sm font-semibold">{current.name}</span>
+            <span className="flex items-center gap-1.5 text-[13px] text-stone">
+              <StatusDot tone={scanStates[current.state].tone} />
+              {current.scanned} · {scanStates[current.state].label}
+            </span>
+          </div>
+          <Link
+            to="/scans/$scanId"
+            params={{ scanId: current.id }}
+            className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-ink no-underline hover:bg-hover hover:text-ink"
+            activeProps={{ className: 'bg-active !text-primary font-semibold hover:bg-active' }}
+          >
+            <OverviewIcon className="shrink-0" />
+            <span>Overview</span>
+          </Link>
+          <div
+            aria-disabled="true"
+            className="flex items-start gap-2.5 rounded-lg px-2.5 py-[9px] text-sm font-medium text-stone"
+          >
+            <ReportIcon className="shrink-0" />
+            <span className="flex flex-col gap-0.5">
+              <span>Report</span>
+              <span className="text-xs font-normal">after shoppers visit</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {!collapsed && running.length > 0 && (
         <div className="mx-3 mt-5 border-t border-border pt-4">
@@ -157,7 +193,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+export type Crumb = { label: string; to?: '/scans' };
+
+// A page title, or breadcrumbs for a page inside a scan.
+export function PageHeader({
+  title,
+  crumbs,
+  actions,
+}: {
+  title?: string;
+  crumbs?: Crumb[];
+  actions?: ReactNode;
+}) {
   const openMenu = useContext(MenuContext);
   return (
     <header className="flex h-14 shrink-0 items-center border-b border-border">
@@ -170,9 +217,34 @@ export function PageHeader({ title, actions }: { title: string; actions?: ReactN
         >
           <MenuIcon />
         </button>
-        <h1 className="m-0 flex-1 font-serif text-[28px] font-semibold leading-none tracking-[-0.015em]">
-          {title}
-        </h1>
+        {crumbs ? (
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap text-sm"
+          >
+            {crumbs.map((crumb, index) => (
+              <span key={crumb.label} className="flex min-w-0 items-center gap-2">
+                {index > 0 && <span className="text-stone">/</span>}
+                {crumb.to ? (
+                  <Link
+                    to={crumb.to}
+                    className="font-medium text-stone no-underline hover:text-primary-hover"
+                  >
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span aria-current="page" className="truncate font-semibold">
+                    {crumb.label}
+                  </span>
+                )}
+              </span>
+            ))}
+          </nav>
+        ) : (
+          <h1 className="m-0 flex-1 font-serif text-[28px] font-semibold leading-none tracking-[-0.015em]">
+            {title}
+          </h1>
+        )}
         {actions}
       </div>
     </header>

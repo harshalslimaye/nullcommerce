@@ -118,7 +118,7 @@ Early build. The monorepo, tooling and database are set up. The database has sev
 
 Scans and shoppers are finished by background runs inside the API process. A scan fails at once (`model_unavailable`) when no model key is set, and on startup the API fails anything still loading (`interrupted`, `apps/api/src/lib/recover.ts`), since its run was lost. This assumes a single API process.
 
-The web app (`apps/web`) has the scans list so far, built from the Claude Design screens. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
+The web app (`apps/web`) has the scans list and a scan's Overview so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
 
 ## Commands
 

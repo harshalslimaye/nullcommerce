@@ -1,48 +1,530 @@
-import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { defaultPersonaCount } from '@nullcommerce/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
 import { PageHeader, PageMain } from '../../components/app-shell';
-import { StatusBadge } from '../../components/status-badge';
-import { scansQuery } from '../../lib/queries';
-import { scanStates, toRows } from '../../lib/scans';
+import { ExternalIcon } from '../../components/icons';
+import { StatusBadge, StatusDot } from '../../components/status-badge';
+import { CreateShoppersError, createShoppers, type Scan, startScan } from '../../lib/api';
+import {
+  type CategoryBar,
+  countryName,
+  createErrorReason,
+  currencyLabel,
+  failureReason,
+  formatReadAt,
+  isSupported,
+  languageName,
+  type OverviewState,
+  overviewState,
+  priceAxis,
+  supportedCountries,
+} from '../../lib/overview';
+import { scanQuery } from '../../lib/queries';
+import { formatScanned, storeHost, type Tone } from '../../lib/scans';
 
-// Placeholder until the Overview screen is built: shows which scan was opened.
 export const Route = createFileRoute('/scans/$scanId')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(scansQuery),
-  component: ScanPage,
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(scanQuery(params.scanId)),
+  component: OverviewPage,
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: 'Scans', to: '/scans' }, { label: 'Loading…' }]} />
+      <PageMain>
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 sm:p-10">
+          <Bar width="40%" height={32} />
+          <Bar width={140} height={14} />
+          <Bar width="70%" height={16} />
+        </div>
+      </PageMain>
+    </>
+  ),
+  errorComponent: ({ error }) => (
+    <>
+      <PageHeader crumbs={[{ label: 'Scans', to: '/scans' }, { label: 'Scan' }]} />
+      <PageMain>
+        <Card className="p-6">
+          <p className="m-0 text-stone">
+            {error instanceof Error ? error.message : "We couldn't load this scan."}
+          </p>
+        </Card>
+      </PageMain>
+    </>
+  ),
 });
 
-function ScanPage() {
-  const { scanId } = Route.useParams();
-  const { data: scans = [] } = useQuery(scansQuery);
-  const row = toRows(scans, new Date()).find((candidate) => candidate.id === scanId);
+const chips: Record<OverviewState, { label: string; tone: Tone }> = {
+  reading: { label: 'Reading store', tone: 'progress' },
+  failed: { label: "Couldn't read store", tone: 'brick' },
+  noCountry: { label: 'Check what we found', tone: 'terra' },
+  unsupported: { label: 'Not available yet', tone: 'stone' },
+  read: { label: 'Store read', tone: 'olive' },
+  creating: { label: 'Creating shoppers', tone: 'progress' },
+  created: { label: 'Shoppers ready', tone: 'stone' },
+};
 
-  if (!row) {
+const serifTitle = 'm-0 font-serif font-semibold';
+const sectionTitle = `${serifTitle} text-xl tracking-[-0.01em]`;
+const primaryButton =
+  'h-10 cursor-pointer whitespace-nowrap rounded-lg border-0 bg-primary px-[18px] text-[15px] font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-stone-bg disabled:text-stone';
+const secondaryButton =
+  'h-9 cursor-pointer whitespace-nowrap rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-ink hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60';
+
+const Card = ({ className = '', children }: { className?: string; children: ReactNode }) => (
+  <section className={`rounded-xl border border-border bg-card ${className}`}>{children}</section>
+);
+
+const Bar = ({ width, height }: { width: string | number; height: number }) => (
+  <span className="block animate-shimmer rounded-md bg-skel" style={{ width, height }} />
+);
+
+function OverviewPage() {
+  const { scanId } = Route.useParams();
+  const { data: scan } = useQuery(scanQuery(scanId));
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const scanAgain = useMutation({
+    mutationFn: (url: string) => startScan(url),
+    onSuccess: async (next) => {
+      await queryClient.invalidateQueries({ queryKey: ['scans'] });
+      await navigate({ to: '/scans/$scanId', params: { scanId: next.id } });
+    },
+  });
+
+  if (!scan) {
     return (
       <>
-        <PageHeader title="Scan not found" />
+        <PageHeader crumbs={[{ label: 'Scans', to: '/scans' }, { label: 'Not found' }]} />
         <PageMain>
-          <p className="m-0 text-stone">
-            We couldn't find this scan. <Link to="/scans">Back to scans</Link>
-          </p>
+          <Card className="p-6">
+            <p className="m-0 text-stone">
+              We couldn't find this scan. <Link to="/scans">Back to scans</Link>
+            </p>
+          </Card>
         </PageMain>
       </>
     );
   }
 
-  const state = scanStates[row.state];
+  const state = overviewState(scan);
+  const host = storeHost(scan.canonicalUrl);
+  const name = scan.name ?? host;
+  const rescan = () => scanAgain.mutate(scan.canonicalUrl);
+
   return (
     <>
-      <PageHeader title={row.name} />
+      <PageHeader
+        crumbs={[
+          { label: 'Scans', to: '/scans' },
+          { label: `${name} · ${formatScanned(new Date(scan.createdAt), new Date())}` },
+        ]}
+        actions={
+          state !== 'reading' && (
+            <button
+              type="button"
+              onClick={rescan}
+              disabled={scanAgain.isPending}
+              className={`${secondaryButton} hidden sm:block`}
+            >
+              {scanAgain.isPending ? 'Starting…' : 'Scan again'}
+            </button>
+          )
+        }
+      />
       <PageMain>
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-stone">{row.host}</span>
-            <StatusBadge tone={state.tone} label={state.label} />
-          </div>
-          <p className="m-0 text-stone">The store overview is coming next.</p>
-          <Link to="/scans">← Back to scans</Link>
+        <div className="flex flex-col gap-6 sm:gap-8">
+          <Hero scan={scan} state={state} name={name} host={host} />
+
+          {state === 'reading' && <Reading />}
+          {state === 'failed' && (
+            <Failed
+              reason={failureReason(scan.errorKind)}
+              onRescan={rescan}
+              pending={scanAgain.isPending}
+            />
+          )}
+          {scan.profile && (
+            <>
+              <Market profile={scan.profile} />
+              <Categories profile={scan.profile} />
+              <div className="flex flex-wrap items-stretch gap-6">
+                <SomethingWrong onRescan={rescan} pending={scanAgain.isPending} />
+                <NextStep scan={scan} state={state} />
+              </div>
+            </>
+          )}
+          {scanAgain.isError && (
+            <p className="m-0 text-sm text-brick" role="alert">
+              {scanAgain.error.message}
+            </p>
+          )}
         </div>
       </PageMain>
     </>
+  );
+}
+
+function Hero({
+  scan,
+  state,
+  name,
+  host,
+}: {
+  scan: Scan;
+  state: OverviewState;
+  name: string;
+  host: string;
+}) {
+  const chip = chips[state];
+  return (
+    <Card className="flex flex-col gap-4 p-6 sm:p-10">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <h1
+            className={`${serifTitle} text-[32px] leading-[1.1] tracking-[-0.02em] sm:text-[40px]`}
+          >
+            {name}
+          </h1>
+          <a
+            href={scan.canonicalUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 self-start font-medium no-underline"
+          >
+            {host}
+            <ExternalIcon size={14} />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </div>
+        <StatusBadge tone={chip.tone} label={chip.label} dotSize={6} />
+      </div>
+      {scan.description && (
+        <p className="m-0 mt-2 max-w-[640px] text-lg leading-[1.55] text-pretty">
+          {scan.description}
+        </p>
+      )}
+      {scan.profiledAt && (
+        <span className="text-[13px] text-stone">
+          Read from public pages on {formatReadAt(new Date(scan.profiledAt))}
+        </span>
+      )}
+    </Card>
+  );
+}
+
+function Reading() {
+  return (
+    <Card className="flex items-start gap-3 p-6">
+      <span className="pt-1.5">
+        <StatusDot tone="progress" size={10} />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h2 className={`${serifTitle} text-lg`}>Reading your store</h2>
+        <p className="m-0 leading-normal text-pretty text-stone">
+          We're reading its public pages to learn where it sells, what it sells and at what prices.
+          This usually takes a minute or two, and this page updates when it's done.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function Failed({
+  reason,
+  onRescan,
+  pending,
+}: {
+  reason: string;
+  onRescan: () => void;
+  pending: boolean;
+}) {
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-brick-bg p-6 sm:p-7">
+      <h2 className={`${serifTitle} text-[22px] text-brick`}>We couldn't read this store</h2>
+      <p className="m-0 max-w-[640px] leading-[1.55] text-pretty">{reason}</p>
+      <div>
+        <button type="button" onClick={onRescan} disabled={pending} className={primaryButton}>
+          {pending ? 'Starting…' : 'Scan again'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+type Profile = NonNullable<Scan['profile']>;
+
+function Tile({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5">
+      <span className="text-[13px] font-medium text-stone">{label}</span>
+      <span
+        className={`font-serif text-[22px] font-semibold leading-tight ${muted ? 'text-stone' : 'text-ink'}`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function Market({ profile }: { profile: Profile }) {
+  const { country, language, currency } = profile.market;
+  const unclear = "We couldn't tell";
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className={sectionTitle}>Where it sells</h2>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-6">
+        {country ? (
+          <Tile label="Country" value={countryName(country)} />
+        ) : (
+          <div className="flex flex-col gap-2 rounded-xl border border-terra bg-card p-5">
+            <span className="text-[13px] font-medium text-stone">Country</span>
+            <span className="font-serif text-[22px] font-semibold leading-tight text-terra">
+              {unclear}
+            </span>
+            <span className="text-[13px] text-stone">Pick one below, under Next step.</span>
+          </div>
+        )}
+        <Tile
+          label="Language"
+          value={language ? languageName(language) : unclear}
+          muted={!language}
+        />
+        <Tile
+          label="Currency"
+          value={currency ? currencyLabel(currency) : unclear}
+          muted={!currency}
+        />
+      </div>
+    </section>
+  );
+}
+
+// Name and role | range | bar, on one row from 640px up; stacked on phones.
+const catCols = 'grid grid-cols-1 sm:grid-cols-[minmax(0,1.1fr)_170px_minmax(0,2fr)]';
+
+function CategoryRow({ row }: { row: CategoryBar }) {
+  return (
+    <div className={`${catCols} items-center gap-2 border-t border-border py-4 sm:gap-6`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <span className="text-base font-semibold">{row.name}</span>
+        <span
+          className={`flex h-[22px] items-center rounded-lg px-2 text-xs font-medium ${
+            row.main ? 'bg-olive-bg text-olive' : 'bg-stone-bg text-stone'
+          }`}
+        >
+          {row.main ? 'Main' : 'Also sells'}
+        </span>
+      </div>
+      <span className={`whitespace-nowrap ${row.range ? 'text-ink' : 'text-stone'}`}>
+        {row.range ?? 'No prices seen'}
+      </span>
+      <div
+        aria-hidden="true"
+        className={`relative h-2.5 rounded-[5px] ${row.range ? 'bg-stone-bg' : ''}`}
+      >
+        {row.range && (
+          <span
+            className={`absolute inset-y-0 rounded-[5px] ${row.main ? 'bg-olive-bar' : 'bg-stone-bar'}`}
+            style={{ left: `${row.left}%`, width: `${row.width}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Categories({ profile }: { profile: Profile }) {
+  const { ticks, rows } = priceAxis(profile.categories, profile.market.currency);
+  const groups = [
+    { label: 'Main', items: rows.filter((row) => row.main), axis: true },
+    { label: 'Also sells', items: rows.filter((row) => !row.main), axis: false },
+  ].filter((group) => group.items.length > 0);
+  const count = profile.categories.length;
+
+  return (
+    <Card className="flex flex-col gap-6 p-5 sm:p-8">
+      <div className="flex flex-col gap-1.5">
+        <h2 className={sectionTitle}>
+          {count} {count === 1 ? 'category' : 'categories'}
+        </h2>
+        <p className="m-0 text-stone">
+          Simulated shoppers only look for things we saw your store sell.
+        </p>
+      </div>
+      {groups.map((group, index) => (
+        <div key={group.label} className="flex flex-col">
+          <div className={`${catCols} items-end gap-1 sm:gap-6`}>
+            <span className="pb-2.5 text-[13px] font-semibold text-stone">{group.label}</span>
+            {(group.axis || index === 0) && ticks.length > 0 && (
+              <>
+                <span className="hidden sm:block" />
+                <div className="relative hidden h-5 text-xs text-stone sm:block">
+                  {ticks.map((tick) => (
+                    <span
+                      key={tick.label}
+                      className="absolute whitespace-nowrap"
+                      style={{
+                        left: `${tick.left}%`,
+                        // The end labels stay inside the axis.
+                        transform:
+                          tick.left === 0
+                            ? 'none'
+                            : `translateX(${tick.left === 100 ? -100 : -50}%)`,
+                      }}
+                    >
+                      {tick.label}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          {group.items.map((row) => (
+            <CategoryRow key={row.name} row={row} />
+          ))}
+        </div>
+      ))}
+      <p className="m-0 border-t border-border pt-4 text-[13px] leading-[1.55] text-pretty text-stone">
+        Prices are what a shopper pays today for a single item, rounded. Sale prices count; bundles
+        and gift cards don't.
+      </p>
+    </Card>
+  );
+}
+
+function SomethingWrong({ onRescan, pending }: { onRescan: () => void; pending: boolean }) {
+  return (
+    <section className="flex min-w-0 flex-[1_1_320px] flex-col gap-3 rounded-xl border border-border p-6">
+      <h2 className={`${serifTitle} text-lg`}>Something wrong?</h2>
+      <p className="m-0 leading-[1.55] text-pretty text-stone">
+        If we misread your store, scan again. We only read public pages and follow your store's
+        rules for automated visitors.
+      </p>
+      <button
+        type="button"
+        onClick={onRescan}
+        disabled={pending}
+        className={`${secondaryButton} mt-1 self-start`}
+      >
+        {pending ? 'Starting…' : 'Scan again'}
+      </button>
+    </section>
+  );
+}
+
+function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
+  const queryClient = useQueryClient();
+  const [country, setCountry] = useState('');
+  const create = useMutation({
+    mutationFn: (picked?: string) => createShoppers(scan.id, picked),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['scans'] }),
+  });
+  const createError =
+    create.error instanceof CreateShoppersError
+      ? createErrorReason(create.error.code)
+      : create.error?.message;
+
+  const { total, ready, failed } = scan.shoppers;
+  const scanCountry = scan.profile?.market.country;
+
+  let body: ReactNode;
+  if (state === 'creating') {
+    body = (
+      <>
+        <h2 className={`${serifTitle} flex items-center gap-2.5 text-[22px]`}>
+          <StatusDot tone="progress" size={10} />
+          Creating shoppers
+        </h2>
+        <p className="m-0 leading-[1.55] text-pretty">
+          {ready} of {total} simulated shoppers ready. Each one gets a background, a budget, a
+          device and something to shop for.
+        </p>
+      </>
+    );
+  } else if (state === 'created') {
+    body = (
+      <>
+        <h2 className={`${serifTitle} text-[22px]`}>Shoppers ready</h2>
+        <p className="m-0 leading-[1.55] text-pretty">
+          {ready} of {total} simulated shoppers are ready.
+          {failed > 0 && ` ${failed} couldn't be created.`}
+        </p>
+        {failed > 0 && (
+          <div>
+            <button
+              type="button"
+              onClick={() => create.mutate(undefined)}
+              disabled={create.isPending}
+              className={primaryButton}
+            >
+              {create.isPending ? 'Starting…' : `Try the ${failed} again`}
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else {
+    const needsCountry = state === 'noCountry';
+    const blocked = state === 'unsupported' || (needsCountry && !country);
+    body = (
+      <>
+        <h2 className={`${serifTitle} text-[22px]`}>Choose who shops</h2>
+        <p className="m-0 leading-[1.55] text-pretty">
+          We'll create {defaultPersonaCount} simulated shoppers who each look for one of these
+          categories, with budgets based on the prices above.
+        </p>
+        {needsCountry && (
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Country
+            <select
+              value={country}
+              onChange={(event) => setCountry(event.target.value)}
+              className="h-10 max-w-[260px] cursor-pointer rounded-lg border border-border bg-card px-3 text-sm text-ink outline-none focus:border-primary focus:ring-3 focus:ring-focus"
+            >
+              <option value="">Pick a country</option>
+              {supportedCountries.map((code) => (
+                <option key={code} value={code}>
+                  {countryName(code)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="mt-1 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => create.mutate(needsCountry ? country : undefined)}
+            disabled={blocked || create.isPending}
+            className={primaryButton}
+          >
+            {create.isPending ? 'Starting…' : 'Create shoppers'}
+          </button>
+          {needsCountry && (
+            <span className="text-sm text-stone">
+              Pick a country before we create shoppers.{' '}
+              {supportedCountries.map(countryName).join(', ')} is the only country available for
+              now.
+            </span>
+          )}
+          {state === 'unsupported' && scanCountry && !isSupported(scanCountry) && (
+            <span className="text-sm text-stone">
+              Creating shoppers isn't available for stores in {countryName(scanCountry)} yet.
+            </span>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <section className="flex min-w-0 flex-[1.5_1_400px] flex-col gap-3 rounded-xl bg-olive-bg p-6 sm:p-7">
+      <span className="text-[13px] font-semibold text-olive">Next step</span>
+      {body}
+      {createError && (
+        <p className="m-0 text-sm text-brick" role="alert">
+          {createError}
+        </p>
+      )}
+    </section>
   );
 }

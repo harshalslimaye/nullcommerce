@@ -44,6 +44,26 @@ export const MenuIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const OverviewIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M7 9h10M7 13h6" />
+  </Icon>
+);
+
+export const ReportIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 3h9l4 4v14H6z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </Icon>
+);
+
+export const ExternalIcon = (props: IconProps) => (
+  <Icon strokeWidth={2} {...props}>
+    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </Icon>
+);
+
 export const SearchIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="11" cy="11" r="7" />
