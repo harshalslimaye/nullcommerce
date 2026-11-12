@@ -8,7 +8,7 @@ import { templates } from '../../src/schema/templates';
 import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db';
 
 const document: Persona = personaSchema.parse({
-  version: 1,
+  version: 2,
   identity: {
     name: 'Test Shopper',
     age: 34,
@@ -19,6 +19,7 @@ const document: Persona = personaSchema.parse({
     income_level: 'upper_middle',
     country: 'IN',
     city: 'Testpur',
+    region: 'Test State',
     zip: '411001',
   },
   digital_behavior: {

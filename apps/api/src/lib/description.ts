@@ -2,13 +2,13 @@
 // builds the description, so its headings are the same for everyone and its facts are the saved ones.
 import {
   type DeviceType,
+  occupationPhrase,
   type Persona,
   type PersonaFacts,
   type PersonaWriterOutput,
   personaSchema,
   type Template,
 } from '@nullcommerce/shared';
-import { occupationPhrase } from './occupation-phrase';
 
 const maritalPhrases: Record<Template['marital_status'], string> = {
   married: "You're married",
@@ -40,9 +40,13 @@ const childrenPhrase = (children: number) => {
 const aged = (age: number) =>
   `${age === 18 || (age >= 80 && age < 90) ? 'an' : 'a'} ${age}-year-old`;
 
+// "Kochi, Kerala (682001)", or without the region where there is none.
+const place = ({ city, region, zip }: PersonaFacts['identity']) =>
+  `${region ? `${city}, ${region}` : city} (${zip})`;
+
 const opening = ({ identity, digital_behavior }: PersonaFacts) =>
   [
-    `You are ${identity.name}, ${aged(identity.age)} ${occupationPhrase(identity.occupation)} living in ${identity.city} (${identity.zip}).`,
+    `You are ${identity.name}, ${aged(identity.age)} ${occupationPhrase(identity.occupation)} living in ${place(identity)}.`,
     `${maritalPhrases[identity.marital_status]} with ${childrenPhrase(identity.children)}, and your household income is ${incomePhrases[identity.income_level]}.`,
     `You shop online on your ${devicePhrases[digital_behavior.device_type]}.`,
     'You are not an assistant and not a tester.',

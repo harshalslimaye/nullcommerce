@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 
 # Persona dataset (40 MB), loaded into templates but not committed
 personas-titled.jsonl
+
+# TanStack Router plugin cache
+.tanstack/

@@ -32,7 +32,7 @@ export type DrawFactsInput = {
   country: string;
   currency: string;
   categories: readonly PricedCategory[];
-  locations: readonly { city: string; postalCode: string }[];
+  locations: readonly { city: string; region: string | null; postalCode: string }[];
   paymentMethods: readonly { code: string }[];
   deviceType: DeviceType;
 };
@@ -102,7 +102,7 @@ export function drawFacts(input: DrawFactsInput, faker: Faker): PersonaFacts {
     minMustConfirm + Math.floor(random() * (maxMustConfirm - minMustConfirm + 1));
 
   return {
-    version: 1,
+    version: 2,
     identity: {
       name: `${faker.person.firstName(template.gender)} ${faker.person.lastName(template.gender)}`,
       age: template.age,
@@ -113,6 +113,7 @@ export function drawFacts(input: DrawFactsInput, faker: Faker): PersonaFacts {
       income_level: template.incomeLevel,
       country,
       city: location.city,
+      region: location.region,
       zip: location.postalCode,
     },
     digital_behavior: {

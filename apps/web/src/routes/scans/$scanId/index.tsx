@@ -2,10 +2,10 @@ import { defaultPersonaCount } from '@nullcommerce/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { PageHeader, PageMain } from '../../components/app-shell';
-import { ExternalIcon } from '../../components/icons';
-import { StatusBadge, StatusDot } from '../../components/status-badge';
-import { CreateShoppersError, createShoppers, type Scan, startScan } from '../../lib/api';
+import { PageHeader, PageMain } from '../../../components/app-shell';
+import { ExternalIcon } from '../../../components/icons';
+import { StatusBadge, StatusDot } from '../../../components/status-badge';
+import { CreateShoppersError, createShoppers, type Scan, startScan } from '../../../lib/api';
 import {
   type CategoryBar,
   countryName,
@@ -19,11 +19,11 @@ import {
   overviewState,
   priceAxis,
   supportedCountries,
-} from '../../lib/overview';
-import { scanQuery } from '../../lib/queries';
-import { formatScanned, storeHost, type Tone } from '../../lib/scans';
+} from '../../../lib/overview';
+import { scanQuery } from '../../../lib/queries';
+import { formatScanned, storeHost, type Tone } from '../../../lib/scans';
 
-export const Route = createFileRoute('/scans/$scanId')({
+export const Route = createFileRoute('/scans/$scanId/')({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(scanQuery(params.scanId)),
   component: OverviewPage,
   pendingComponent: () => (
@@ -412,6 +412,20 @@ function SomethingWrong({ onRescan, pending }: { onRescan: () => void; pending: 
   );
 }
 
+const SeeShoppers = ({ scanId, primary = false }: { scanId: string; primary?: boolean }) => (
+  <Link
+    to="/scans/$scanId/shoppers"
+    params={{ scanId }}
+    className={
+      primary
+        ? `${primaryButton} inline-flex items-center self-start no-underline hover:text-on-primary`
+        : 'self-start font-semibold no-underline'
+    }
+  >
+    See shoppers{primary ? '' : ' →'}
+  </Link>
+);
+
 function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
   const queryClient = useQueryClient();
   const [country, setCountry] = useState('');
@@ -439,6 +453,7 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           {ready} of {total} simulated shoppers ready. Each one gets a background, a budget, a
           device and something to shop for.
         </p>
+        <SeeShoppers scanId={scan.id} />
       </>
     );
   } else if (state === 'created') {
@@ -449,18 +464,19 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           {ready} of {total} simulated shoppers are ready.
           {failed > 0 && ` ${failed} couldn't be created.`}
         </p>
-        {failed > 0 && (
-          <div>
+        <div className="flex flex-wrap items-center gap-4">
+          <SeeShoppers scanId={scan.id} primary />
+          {failed > 0 && (
             <button
               type="button"
               onClick={() => create.mutate(undefined)}
               disabled={create.isPending}
-              className={primaryButton}
+              className={secondaryButton}
             >
               {create.isPending ? 'Starting…' : `Try the ${failed} again`}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </>
     );
   } else {

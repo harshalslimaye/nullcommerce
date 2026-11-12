@@ -64,11 +64,8 @@ const markdownBody = text.superRefine((value, ctx) => {
   }
 });
 
-// One simulated shopper's facts, saved as a versioned document so the shape can change without a
-// migration. This checks shape, not how values were chosen: `pickBrowsingBudget`, for example, is
-// what keeps the browsing limits to the four tiers. A persona has no email, address or phone
-// number, because a shopper never fills in a form with them.
-export const personaSchema = z
+// Version 1, kept only to read documents saved before version 2. Never written.
+const personaV1Schema = z
   .strictObject({
     version: z.literal(1),
     identity: templateSchema
@@ -131,6 +128,91 @@ export const personaSchema = z
       ctx.addIssue({ code: 'custom', message: 'Malformed zip', path: ['identity', 'zip'] });
     }
   });
+
+// One simulated shopper's facts, saved as a versioned document so the shape can change without a
+// migration. Every new persona is written as this version. This checks shape, not how values were chosen: `pickBrowsingBudget`, for example, is
+// what keeps the browsing limits to the four tiers. A persona has no email, address or phone
+// number, because a shopper never fills in a form with them.
+export const personaSchema = z
+  .strictObject({
+    version: z.literal(2),
+    identity: templateSchema
+      .pick({
+        age: true,
+        gender: true,
+        occupation: true,
+        marital_status: true,
+        children: true,
+        income_level: true,
+      })
+      .extend({
+        name: text,
+        country: iso,
+        city: text,
+        // The city's state or similar, from the same location row. Null only in a country whose
+        // locations have none.
+        region: text.nullable(),
+        zip: text,
+      }),
+    digital_behavior: z.strictObject({
+      device_type: z.enum(deviceTypes),
+      payment_preference: z.string().regex(paymentMethodCodePattern),
+      browsing: z.strictObject({
+        max_products_opened: z.number().int().min(1),
+        max_pages: z.number().int().min(1),
+      }),
+    }),
+    mission: z.strictObject({
+      // The name of one of the scan's categories.
+      product_interest: text,
+      budget: z
+        .strictObject({
+          min: z.number().positive(),
+          max: z.number().positive(),
+          currency: z.string().regex(/^[A-Z]{3}$/),
+        })
+        .refine(({ min, max }) => min <= max, {
+          message: 'Expected min <= max',
+          path: ['min'],
+        }),
+      needed_within_days: z.number().int().min(1),
+      product_preferences: z.array(text),
+      // Anything about the product itself, such as its size or material.
+      constraints: z.array(text),
+      must_confirm: z
+        .array(z.enum(mustConfirmItems as [MustConfirm, ...MustConfirm[]]))
+        .refine((items) => new Set(items).size === items.length, {
+          message: 'Lists an item twice',
+        }),
+    }),
+    past_experiences: z.array(pastExperience),
+  })
+  .superRefine(({ identity }, ctx) => {
+    const rules = locationCountries.get(identity.country);
+    if (!rules) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Not a supported country',
+        path: ['identity', 'country'],
+      });
+    } else {
+      if (!rules.postalCodePattern.test(identity.zip)) {
+        ctx.addIssue({ code: 'custom', message: 'Malformed zip', path: ['identity', 'zip'] });
+      }
+      if (rules.regionRequired && identity.region === null) {
+        ctx.addIssue({ code: 'custom', message: 'Needs a region', path: ['identity', 'region'] });
+      }
+    }
+  });
+
+// A saved persona document as the current version. Version 1 had no region, so it reads as null;
+// the rest is unchanged. Throws when the document is neither version.
+export function readPersona(document: unknown): Persona {
+  const current = personaSchema.safeParse(document);
+  if (current.success) return current.data;
+  const old = personaV1Schema.parse(document);
+  return { ...old, version: 2, identity: { ...old.identity, region: null } };
+}
 
 // What the model writes for one shopper. Everything else about the shopper is drawn in code.
 export const personaWriterOutputSchema = z.strictObject({

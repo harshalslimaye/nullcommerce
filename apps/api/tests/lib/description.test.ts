@@ -3,7 +3,7 @@ import type { PersonaFacts, PersonaWriterOutput } from '@nullcommerce/shared';
 import { buildPersona } from '../../src/lib/description';
 
 const facts = (identity: Partial<PersonaFacts['identity']> = {}): PersonaFacts => ({
-  version: 1,
+  version: 2,
   identity: {
     name: 'Test Shopper',
     age: 34,
@@ -14,6 +14,7 @@ const facts = (identity: Partial<PersonaFacts['identity']> = {}): PersonaFacts =
     income_level: 'upper_middle',
     country: 'IN',
     city: 'Testpur',
+    region: 'Test State',
     zip: '411001',
     ...identity,
   },
@@ -66,7 +67,7 @@ describe('buildPersona', () => {
   test('writes the description as Markdown, in a fixed order', () => {
     expect(description()).toBe(
       [
-        "You are Test Shopper, a 34-year-old registered nurse living in Testpur (411001). You're married with one child, and your household income is upper middle. You shop online on your phone. You are not an assistant and not a tester.",
+        "You are Test Shopper, a 34-year-old registered nurse living in Testpur, Test State (411001). You're married with one child, and your household income is upper middle. You shop online on your phone. You are not an assistant and not a tester.",
         '## About you',
         'You have been let down by photos.',
         '## How you shop',

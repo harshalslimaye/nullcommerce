@@ -5,6 +5,8 @@ import { hc, type InferResponseType } from 'hono/client';
 export const api = hc<AppType>('/').rest.v01;
 
 export type Scan = InferResponseType<typeof api.scans.$get, 200>[number];
+export type Shopper = InferResponseType<(typeof api.scans)[':id']['personas']['$get'], 200>[number];
+export type PaymentMethod = InferResponseType<(typeof api)['payment-methods']['$get'], 200>[number];
 
 export async function listScans(): Promise<Scan[]> {
   const res = await api.scans.$get();
@@ -23,6 +25,24 @@ export async function getScan(id: string): Promise<Scan | null> {
 export async function startScan(url: string): Promise<Scan> {
   const res = await api.scans.$post({ json: { url } });
   if (!res.ok) throw new Error(`Could not start a scan (${res.status})`);
+  return res.json();
+}
+
+// Null when no scan has this id.
+export async function listShoppers(scanId: string): Promise<Shopper[] | null> {
+  const res = await api.scans[':id'].personas.$get({ param: { id: scanId } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Could not load the shoppers (${res.status})`);
+  return res.json();
+}
+
+// The payment methods shoppers in a country may prefer, for their names.
+export async function listPaymentMethods(country: string): Promise<PaymentMethod[]> {
+  const res = await api['payment-methods'].$get({
+    // biome-ignore lint/style/useNamingConvention: OData's own parameter name
+    query: { $filter: `country eq '${country}'` },
+  });
+  if (!res.ok) throw new Error(`Could not load payment methods (${res.status})`);
   return res.json();
 }
 

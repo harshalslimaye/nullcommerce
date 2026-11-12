@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import {
+  type Persona,
   type PersonaWriterOutput,
   personaSchema,
   type Sentiment,
@@ -628,6 +629,37 @@ describe('createPersonas().get', () => {
     const { service } = setup();
 
     expect(await service.get('11111111-1111-4111-8111-111111111111')).toBeNull();
+  });
+
+  test('saves new shoppers with the region of their location', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+    await service.create(scanId, { count: 1 });
+    await settled();
+    const [row] = await saved();
+
+    expect(row?.persona).toMatchObject({ version: 2, identity: { region: 'Test State' } });
+  });
+
+  test('returns a shopper saved as version 1 as the current version', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+    await service.create(scanId, { count: 1 });
+    await settled();
+    const [row] = await saved();
+    const current = row?.persona;
+    if (!row || !current) throw new Error('No shopper saved');
+    const { region: _, ...identity } = current.identity;
+    await db
+      .update(personas)
+      .set({ persona: { ...current, version: 1, identity } as unknown as Persona })
+      .where(eq(personas.id, row.id));
+
+    expect((await service.get(row.id))?.persona).toEqual({
+      ...current,
+      identity: { ...current.identity, region: null },
+    });
+    expect((await service.listForScan(scanId))?.[0]?.persona?.identity.region).toBeNull();
   });
 });
 

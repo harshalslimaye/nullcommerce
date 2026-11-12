@@ -34,6 +34,7 @@
   --skel: #ece8e0;
   --olive-bar: #7a8640;
   --stone-bar: #a8a296;
+  --sand: #ebe4d4;
 }
 
 [data-theme="dark"] {
@@ -66,6 +67,7 @@
   --skel: #302e29;
   --olive-bar: #a9b46a;
   --stone-bar: #7a7468;
+  --sand: #34312b;
 }
 
 @theme inline {
@@ -97,6 +99,7 @@
   --color-skel: var(--skel);
   --color-olive-bar: var(--olive-bar);
   --color-stone-bar: var(--stone-bar);
+  --color-sand: var(--sand);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
