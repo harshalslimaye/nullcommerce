@@ -1,7 +1,7 @@
 import { type Availability, checkAvailability, resolveOrigin, scanFailure } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import type { CreateScanRequest, Identity, StoreProfile } from '@nullcommerce/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { buildProfile } from '../lib/build-profile';
 import type { RunAgents } from '../lib/run';
 
@@ -24,6 +24,26 @@ const logBackground = (run: Promise<void>) => {
 // resolved to where the store really lives (e.g. the www address). A store that redirects to
 // another domain, blocks us or cannot be reached is saved as failed with the reason. Otherwise the
 // agents read the store in the background and the scan ends ready with its profile, or failed.
+const { personas } = schema;
+
+// What GET /scans and GET /scans/:id return: the scan and a count of its shoppers by state.
+// `loading` shoppers are still being written. All zero until shoppers are created.
+const toScanWithShoppers = ({
+  scan,
+  total,
+  ready,
+  failed,
+}: {
+  scan: typeof schema.scans.$inferSelect;
+  total: number;
+  ready: number;
+  failed: number;
+}) => ({ ...scan, shoppers: { total, ready, failed, loading: total - ready - failed } });
+
+// A new scan has no shoppers yet.
+const withNoShoppers = (scan: typeof schema.scans.$inferSelect) =>
+  toScanWithShoppers({ scan, total: 0, ready: 0, failed: 0 });
+
 export function createScan(
   db: Db,
   {
@@ -79,6 +99,20 @@ export function createScan(
     }
   };
 
+  // A scan with how many of its shoppers are in each state, so a list of scans needs one query.
+  const withShoppers = () =>
+    db
+      .select({
+        scan: schema.scans,
+        total: sql<number>`count(${personas.id})::int`,
+        ready: sql<number>`count(${personas.id}) filter (where ${personas.status} = 'ready')::int`,
+        failed: sql<number>`count(${personas.id}) filter (where ${personas.status} = 'failed')::int`,
+      })
+      .from(schema.scans)
+      .leftJoin(personas, eq(personas.scanId, schema.scans.id))
+      .groupBy(schema.scans.id)
+      .$dynamic();
+
   return {
     async create(request: CreateScanRequest) {
       const typedOrigin = new URL(request.url).origin;
@@ -89,27 +123,44 @@ export function createScan(
         .values({ canonicalUrl: resolved.ok ? resolved.origin : typedOrigin })
         .returning();
       if (!scan) throw new Error('Scan insert returned no row');
-      if (!resolved.ok) return failNew(scan.id, resolved.errorKind, resolved.errorMessage);
+      if (!resolved.ok) {
+        return withNoShoppers(await failNew(scan.id, resolved.errorKind, resolved.errorMessage));
+      }
 
       const availability = await check(scan.canonicalUrl);
       if (!availability.allowed) {
-        return failNew(scan.id, availability.errorKind, availability.errorMessage);
+        return withNoShoppers(
+          await failNew(scan.id, availability.errorKind, availability.errorMessage),
+        );
+      }
+
+      // Without the agents (no model key) the store can never be read, so the scan fails now
+      // rather than staying loading for good.
+      if (!runAgents) {
+        return withNoShoppers(
+          await failNew(scan.id, 'model_unavailable', 'No model is configured to read the store.'),
+        );
       }
 
       // The agents take seconds, so they run after the response; the scan is returned loading and
-      // is ready or failed once they finish. Without them (no model key) it stays loading.
-      if (runAgents) background(profileScan(scan.id, scan.canonicalUrl, availability, runAgents));
-      return scan;
+      // is ready or failed once they finish.
+      background(profileScan(scan.id, scan.canonicalUrl, availability, runAgents));
+      return withNoShoppers(scan);
     },
 
     // Null when no scan has this id.
     async get(id: string) {
-      const [scan] = await db.select().from(schema.scans).where(eq(schema.scans.id, id));
-      return scan ?? null;
+      const [scan] = await withShoppers().where(eq(schema.scans.id, id));
+      return scan ? toScanWithShoppers(scan) : null;
     },
 
+    // Newest first.
     async list() {
-      return db.select().from(schema.scans);
+      const rows = await withShoppers().orderBy(
+        desc(schema.scans.createdAt),
+        desc(schema.scans.id),
+      );
+      return rows.map(toScanWithShoppers);
     },
   };
 }

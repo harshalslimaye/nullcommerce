@@ -3,6 +3,7 @@ import type { Availability, ResolvedOrigin } from '@nullcommerce/ai';
 import { ScanError } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
+import type { Persona } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
 import type { RunAgents } from '../../src/lib/run';
 import { createScan } from '../../src/services/scans';
@@ -19,6 +20,9 @@ const allow = answer({
 // An address that resolves to itself, as a store with no redirect does.
 const stay = async (origin: string): Promise<ResolvedOrigin> => ({ ok: true, origin });
 
+// Agents that never finish, so a scan stays loading for as long as a test needs.
+const idle: RunAgents = () => new Promise(() => undefined);
+
 let db: Db;
 
 beforeAll(async () => {
@@ -29,9 +33,22 @@ beforeEach(() => resetTestDb(db));
 
 afterAll(() => db.$client.end());
 
+// Saves shoppers in the given states. Only their state matters to these tests.
+const addShoppers = (scanId: string, states: ('loading' | 'ready' | 'failed')[]) =>
+  db.insert(schema.personas).values(
+    states.map((status) => ({
+      scanId,
+      status,
+      ...(status === 'ready' ? { persona: {} as Persona, description: 'A shopper.' } : {}),
+      ...(status === 'failed'
+        ? { errorKind: 'model_failed', errorMessage: 'Failed.', failedAt: new Date() }
+        : {}),
+    })),
+  );
+
 describe('createScan().create', () => {
   test('saves a new scan as loading with nothing else filled in', async () => {
-    const scan = await createScan(db, { resolve: stay, check: allow }).create({
+    const scan = await createScan(db, { resolve: stay, runAgents: idle, check: allow }).create({
       url: 'https://example-watches.in',
     });
 
@@ -46,11 +63,13 @@ describe('createScan().create', () => {
       errorKind: null,
       errorMessage: null,
       failedAt: null,
+      shoppers: { total: 0, ready: 0, failed: 0, loading: 0 },
     });
+    expect(scan.createdAt).toBeInstanceOf(Date);
   });
 
   test('scans only the origin of the address', async () => {
-    const scan = await createScan(db, { resolve: stay, check: allow }).create({
+    const scan = await createScan(db, { resolve: stay, runAgents: idle, check: allow }).create({
       url: 'HTTPS://Example-Watches.in/shop?x=1',
     });
 
@@ -58,7 +77,7 @@ describe('createScan().create', () => {
   });
 
   test('saves another scan when the address has been scanned before', async () => {
-    const service = createScan(db, { resolve: stay, check: allow });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
     const first = await service.create({ url: 'https://example-watches.in' });
     const second = await service.create({ url: 'https://example-watches.in/products' });
 
@@ -68,11 +87,20 @@ describe('createScan().create', () => {
 });
 
 describe('createScan().create when the store cannot be scanned', () => {
+  test('saves the scan as failed when no model is configured to read it', async () => {
+    const scan = await createScan(db, { resolve: stay, check: allow }).create({
+      url: 'https://example-watches.in',
+    });
+
+    expect(scan).toMatchObject({ status: 'failed', errorKind: 'model_unavailable' });
+    expect(scan.failedAt).toBeInstanceOf(Date);
+  });
+
   test('saves the scan as failed when robots.txt blocks us', async () => {
     const errorMessage = "The store's robots.txt blocks NullCommerceBot. Allow it to run a scan.";
     const blocked = answer({ allowed: false, errorKind: 'robots_disallowed', errorMessage });
 
-    const scan = await createScan(db, { resolve: stay, check: blocked }).create({
+    const scan = await createScan(db, { resolve: stay, runAgents: idle, check: blocked }).create({
       url: 'https://example-watches.in',
     });
 
@@ -82,7 +110,9 @@ describe('createScan().create when the store cannot be scanned', () => {
       errorMessage,
     });
     expect(scan.failedAt).toBeInstanceOf(Date);
-    expect(await createScan(db, { resolve: stay, check: allow }).list()).toEqual([scan]);
+    expect(await createScan(db, { resolve: stay, runAgents: idle, check: allow }).list()).toEqual([
+      scan,
+    ]);
   });
 
   test('saves the scan as failed when the store cannot be reached', async () => {
@@ -92,7 +122,11 @@ describe('createScan().create when the store cannot be scanned', () => {
       errorMessage: 'Could not reach https://example-watches.in/robots.txt.',
     });
 
-    const scan = await createScan(db, { resolve: stay, check: unreachable }).create({
+    const scan = await createScan(db, {
+      resolve: stay,
+      runAgents: idle,
+      check: unreachable,
+    }).create({
       url: 'https://example-watches.in',
     });
 
@@ -106,7 +140,7 @@ describe('createScan().create when the store cannot be scanned', () => {
       return allow();
     };
 
-    await createScan(db, { resolve: stay, check: recording }).create({
+    await createScan(db, { resolve: stay, runAgents: idle, check: recording }).create({
       url: 'https://example-watches.in/shop?x=1',
     });
 
@@ -116,11 +150,13 @@ describe('createScan().create when the store cannot be scanned', () => {
 
 describe('createScan().list', () => {
   test('returns no scans when none have been saved', async () => {
-    expect(await createScan(db, { resolve: stay, check: allow }).list()).toEqual([]);
+    expect(await createScan(db, { resolve: stay, runAgents: idle, check: allow }).list()).toEqual(
+      [],
+    );
   });
 
   test('returns every saved scan, including repeat scans of one address', async () => {
-    const service = createScan(db, { resolve: stay, check: allow });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
     const first = await service.create({ url: 'https://example-watches.in' });
     const second = await service.create({ url: 'https://example-watches.in' });
 
@@ -128,26 +164,63 @@ describe('createScan().list', () => {
 
     expect(ids.sort()).toEqual([first.id, second.id].sort());
   });
+
+  test('returns the newest scan first', async () => {
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
+    const older = await service.create({ url: 'https://older-store.in' });
+    const newer = await service.create({ url: 'https://newer-store.in' });
+    await db
+      .update(schema.scans)
+      .set({ createdAt: new Date('2026-11-01T10:00:00Z') })
+      .where(eq(schema.scans.id, older.id));
+
+    expect((await service.list()).map((scan) => scan.id)).toEqual([newer.id, older.id]);
+  });
+
+  test("counts each scan's shoppers by state", async () => {
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
+    const busy = await service.create({ url: 'https://example-watches.in' });
+    const quiet = await service.create({ url: 'https://other-store.in' });
+    await addShoppers(busy.id, ['ready', 'ready', 'failed', 'loading']);
+
+    const shoppers = new Map((await service.list()).map((scan) => [scan.id, scan.shoppers]));
+
+    expect(shoppers.get(busy.id)).toEqual({ total: 4, ready: 2, failed: 1, loading: 1 });
+    expect(shoppers.get(quiet.id)).toEqual({ total: 0, ready: 0, failed: 0, loading: 0 });
+  });
 });
 
 describe('createScan().get', () => {
   test('returns the saved scan with that id', async () => {
-    const service = createScan(db, { resolve: stay, check: allow });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
     const saved = await service.create({ url: 'https://example-watches.in' });
 
     expect(await service.get(saved.id)).toEqual(saved);
   });
 
   test('returns only the scan asked for', async () => {
-    const service = createScan(db, { resolve: stay, check: allow });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
     await service.create({ url: 'https://other-store.in' });
     const wanted = await service.create({ url: 'https://example-watches.in' });
 
     expect(await service.get(wanted.id)).toEqual(wanted);
   });
 
+  test("counts the scan's shoppers by state", async () => {
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
+    const saved = await service.create({ url: 'https://example-watches.in' });
+    await addShoppers(saved.id, ['ready', 'loading']);
+
+    expect((await service.get(saved.id))?.shoppers).toEqual({
+      total: 2,
+      ready: 1,
+      failed: 0,
+      loading: 1,
+    });
+  });
+
   test('returns null when no scan has that id', async () => {
-    const service = createScan(db, { resolve: stay, check: allow });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
 
     expect(await service.get('11111111-1111-4111-8111-111111111111')).toBeNull();
   });
@@ -158,7 +231,7 @@ describe('createScan().get', () => {
       errorKind: 'robots_disallowed',
       errorMessage: 'Blocked.',
     });
-    const service = createScan(db, { resolve: stay, check: blocked });
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: blocked });
     const failed = await service.create({ url: 'https://example-watches.in' });
 
     expect(await service.get(failed.id)).toMatchObject({
@@ -333,6 +406,7 @@ describe('createScan().create resolving the address', () => {
 
     const scan = await createScan(db, {
       resolve: toWww,
+      runAgents: idle,
       check: async (origin) => {
         checked.push(origin);
         return allow();

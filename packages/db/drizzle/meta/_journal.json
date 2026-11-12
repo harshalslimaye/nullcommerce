@@ -57,6 +57,13 @@
       "when": 1793848560451,
       "tag": "0007_wet_ulik",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794452622701,
+      "tag": "0008_grey_blue_shield",
+      "breakpoints": true
     }
   ]
 }

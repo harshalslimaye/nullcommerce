@@ -20,10 +20,15 @@ export const scans = pgTable(
     errorKind: text('error_kind'),
     errorMessage: text('error_message'),
     failedAt: timestamp('failed_at', { withTimezone: true }),
+    // When the merchant started the scan. Scans saved before this column use their finish time, or the
+    // time of the migration if they never finished (migration 0008).
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('scans_user_id_idx').on(table.userId),
     index('scans_canonical_url_idx').on(table.canonicalUrl),
+    // The scans list is newest first.
+    index('scans_created_at_idx').on(table.createdAt),
     check('scans_status_check', sql`${table.status} in ('loading', 'ready', 'failed')`),
     check(
       'scans_ready_has_profile',

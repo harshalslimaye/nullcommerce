@@ -38,6 +38,7 @@ describe('scans', () => {
       failedAt: null,
     });
     expect(scan?.id).toBeString();
+    expect(scan?.createdAt).toBeInstanceOf(Date);
   });
 
   test('allows multiple scans with the same canonical URL', async () => {

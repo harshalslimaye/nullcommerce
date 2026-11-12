@@ -1,6 +1,7 @@
 import { createModelConfig, createPersonaWriterAgent } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
 import { createApp } from './app';
+import { failInterruptedRuns } from './lib/recover';
 import { createAgentRunner } from './lib/run';
 import { createLocations } from './services/locations';
 import { createPaymentMethods } from './services/payment-methods';
@@ -24,6 +25,14 @@ const modelConfig = process.env.AI_TOKEN
   : undefined;
 const runAgents = modelConfig ? createAgentRunner(modelConfig) : undefined;
 const writePersona = modelConfig ? createPersonaWriterAgent({ modelConfig }) : undefined;
+
+// Runs left loading by the last shutdown can never finish.
+const interrupted = await failInterruptedRuns(db);
+if (interrupted.scans || interrupted.personas) {
+  console.warn(
+    `Marked ${interrupted.scans} scans and ${interrupted.personas} shoppers as interrupted`,
+  );
+}
 
 const locations = createLocations(db);
 const paymentMethods = createPaymentMethods(db);

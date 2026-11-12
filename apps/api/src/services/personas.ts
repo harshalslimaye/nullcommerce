@@ -81,7 +81,7 @@ export function reviewCounts(thirdSentiment: Sentiment): Record<Sentiment, numbe
 
 // The simulated shoppers of a scan. Rows are saved as loading in the response, then each shopper's
 // facts are drawn and its prose written in the background, so one failed shopper loses only itself.
-// A shopper stays loading if the server restarts during a run, as a scan does.
+// A shopper left loading by a server restart is failed at startup (see lib/recover.ts), as a scan is.
 export function createPersonas(
   db: Db,
   {

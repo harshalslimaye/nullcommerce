@@ -24,9 +24,8 @@ export type Services = {
 
 export const createApp = (services: Services) => {
   const prefix = '/rest/v01';
-  const app = new Hono();
-
-  app
+  // Returned as one chain: Hono's typed client reads the routes from this expression's type.
+  return new Hono()
     .route(`${prefix}/health`, health)
     .route(`${prefix}/locations`, createLocationsRoute(services.locations))
     .route(`${prefix}/payment-methods`, createPaymentMethodsRoute(services.paymentMethods))
@@ -35,8 +34,6 @@ export const createApp = (services: Services) => {
     .route(`${prefix}/scans`, createScansRoute(services.scans))
     .route(`${prefix}/scans/:id/personas`, createScanPersonasRoute(services.personas))
     .route(`${prefix}/templates`, createTemplatesRoute(services.templates));
-
-  return app;
 };
 
 // Imported by the apps for Hono's typed client (`hc<AppType>`).

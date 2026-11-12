@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "bun --filter @nullcommerce/api dev",
+    "dev:web": "bun --filter @nullcommerce/web dev",
     "test": "bun --filter '*' test",
     "typecheck": "bun --filter '*' typecheck",
     "lint": "biome check .",

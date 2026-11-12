@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Design tokens from the Claude Design screens. Components use them through the Tailwind
+   colours below (e.g. bg-card, text-stone), never as raw hex. */
+:root {
+  color-scheme: light;
+  --bg: #f6f2e9;
+  --card: #fffdf8;
+  --side: #efeadf;
+  --border: #e6e0d4;
+  --ink: #262420;
+  --stone: #6b675e;
+  --primary: #b5552f;
+  --primary-hover: #9a4526;
+  --on-primary: #ffffff;
+  --focus: #e3a68a;
+  --active: #fbeee8;
+  --soft: #f5dccf;
+  --hover: #faf6ee;
+  --olive: #5f6b2e;
+  --olive-bg: #f3f4e8;
+  --terra: #a34a26;
+  --terra-dot: #b5552f;
+  --terra-bg: #fbeee8;
+  --ochre: #8a6114;
+  --ochre-dot: #c9962e;
+  --ochre-bg: #faf1dc;
+  --stone-bg: #ece8e0;
+  --brick: #9e2f25;
+  --brick-bg: #f7e4e1;
+  --progress: #7a8640;
+  --skel: #ece8e0;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1b18;
+  --card: #25231f;
+  --side: #201f1b;
+  --border: #3a3731;
+  --ink: #eee9df;
+  --stone: #a8a296;
+  --primary: #e08a64;
+  --primary-hover: #ea9f7e;
+  --on-primary: #1c1b18;
+  --focus: #b5552f;
+  --active: #3a261d;
+  --soft: #4a2f23;
+  --hover: #2b2924;
+  --olive: #a9b46a;
+  --olive-bg: #2e3220;
+  --terra: #e08a64;
+  --terra-dot: #e08a64;
+  --terra-bg: #3a261d;
+  --ochre: #d9ae55;
+  --ochre-dot: #d9ae55;
+  --ochre-bg: #352b17;
+  --stone-bg: #2e2c27;
+  --brick: #e5786c;
+  --brick-bg: #3a1f1c;
+  --progress: #a9b46a;
+  --skel: #302e29;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-side: var(--side);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-stone: var(--stone);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-focus: var(--focus);
+  --color-active: var(--active);
+  --color-soft: var(--soft);
+  --color-hover: var(--hover);
+  --color-olive: var(--olive);
+  --color-olive-bg: var(--olive-bg);
+  --color-terra: var(--terra);
+  --color-terra-dot: var(--terra-dot);
+  --color-terra-bg: var(--terra-bg);
+  --color-ochre: var(--ochre);
+  --color-ochre-dot: var(--ochre-dot);
+  --color-ochre-bg: var(--ochre-bg);
+  --color-stone-bg: var(--stone-bg);
+  --color-brick: var(--brick);
+  --color-brick-bg: var(--brick-bg);
+  --color-progress: var(--progress);
+  --color-skel: var(--skel);
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+
+  --animate-pulse-ring: nc-pulse 1.8s ease-out infinite;
+  --animate-shimmer: nc-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes nc-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(122 134 64 / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgb(122 134 64 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(122 134 64 / 0);
+  }
+}
+
+@keyframes nc-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Unlayered, so it already wins over Tailwind's layered animation utilities. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none;
+    transition: none;
+  }
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--primary);
+  }
+
+  a:hover {
+    color: var(--primary-hover);
+  }
+}
