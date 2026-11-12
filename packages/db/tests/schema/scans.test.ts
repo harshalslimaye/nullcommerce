@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { StoreProfile } from '@nullcommerce/shared';
 import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { scans } from '../../src/schema/scans';
 import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db';
@@ -37,7 +37,7 @@ describe('scans', () => {
       errorMessage: null,
       failedAt: null,
     });
-    expect(scan?.id).toBeString();
+    expect(scan?.id).toBeTypeOf('string');
     expect(scan?.createdAt).toBeInstanceOf(Date);
   });
 

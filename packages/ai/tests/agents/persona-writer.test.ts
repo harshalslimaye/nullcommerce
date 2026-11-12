@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import type { PersonaFacts } from '@nullcommerce/shared';
 import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, test } from 'vitest';
 import {
   createPersonaWriterAgent,
   PERSONA_WRITER_INSTRUCTIONS,

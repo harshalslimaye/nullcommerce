@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Persona, personaSchema } from '@nullcommerce/shared';
 import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { personas } from '../../src/schema/personas';
 import { scans } from '../../src/schema/scans';
@@ -110,7 +110,7 @@ describe('personas', () => {
       errorMessage: null,
       failedAt: null,
     });
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('saves a ready persona and returns its document and Markdown unchanged', async () => {

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { createModelConfig } from '../../src/providers/model-config';
 
 const options = { apiKey: 'test-key', model: 'test-model' };

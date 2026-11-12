@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { createOpenAiConfig } from '../../src/providers/openai';
 
 test('returns the model and provider options', () => {

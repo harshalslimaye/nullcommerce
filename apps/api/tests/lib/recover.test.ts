@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import type { Persona } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { failInterruptedRuns } from '../../src/lib/recover';
 
 const { personas, scans } = schema;

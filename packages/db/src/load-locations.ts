@@ -1,5 +1,6 @@
 import { type LocationsFile, locationsFileSchema } from '@nullcommerce/shared';
 import { eq, inArray } from 'drizzle-orm';
+import { v5 as uuidv5 } from 'uuid';
 import type { Db } from './client';
 import { countries } from './schema/countries';
 import { locations } from './schema/locations';
@@ -11,7 +12,7 @@ const batchSize = 1000;
 
 // The id is derived from what a row is, so loading the file again gives every row the same id.
 export const locationId = (iso: string, postalCode: string) =>
-  Bun.randomUUIDv5(`${iso}:${postalCode}`, idNamespace);
+  uuidv5(`${iso}:${postalCode}`, idNamespace);
 
 export type LoadReport = {
   dryRun: boolean;

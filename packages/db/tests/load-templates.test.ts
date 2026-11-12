@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, asc, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../src';
 import { loadTemplates, readLines, templateId, toTemplate } from '../src/load-templates';
 import { templates } from '../src/schema/templates';
@@ -114,13 +114,13 @@ describe('toTemplate', () => {
   });
 
   test('rejects an unknown enum value with its field', () => {
-    expect(rejection(row({ gender: 'robot' }))).toStartWith('gender:');
-    expect(rejection(row({ marital_status: 'single' }))).toStartWith('marital_status:');
-    expect(rejection(row({ income_level: 'rich' }))).toStartWith('income_level:');
+    expect(rejection(row({ gender: 'robot' }))).toMatch(/^gender:/);
+    expect(rejection(row({ marital_status: 'single' }))).toMatch(/^marital_status:/);
+    expect(rejection(row({ income_level: 'rich' }))).toMatch(/^income_level:/);
   });
 
   test('rejects a row with no age', () => {
-    expect(rejection(row({ age: undefined }))).toStartWith('age:');
+    expect(rejection(row({ age: undefined }))).toMatch(/^age:/);
   });
 
   test('rejects a line that is not JSON or not an object', () => {
@@ -148,6 +148,15 @@ describe('toTemplate', () => {
     expect(templateId(source, 5)).not.toBe(templateId(source, 6));
     expect(templateId(source, 5)).not.toBe(templateId('other', 5));
     expect(template(row(), 5).id).toBe(templateId(source, 5));
+  });
+
+  // Ids already saved in the development database. Reloading relies on the same input giving the
+  // same id, so these must never change, whichever UUID library makes them.
+  test.each([
+    ['personas-titled', 1, '748c2ec0-fb4d-53b5-afe9-59fe5ed0dda9'],
+    ['personas-titled', 2, 'c6d7b90e-e18e-5357-8c8d-75d1b95cd79e'],
+  ])('gives the saved id for %s line %d', (savedSource, lineNumber, id) => {
+    expect(templateId(savedSource, lineNumber)).toBe(id);
   });
 });
 

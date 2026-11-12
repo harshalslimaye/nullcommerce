@@ -2,30 +2,31 @@
   "name": "nullcommerce",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
-    "dev": "bun --filter @nullcommerce/api dev",
-    "dev:web": "bun --filter @nullcommerce/web dev",
-    "test": "bun --filter '*' test",
-    "typecheck": "bun --filter '*' typecheck",
+    "dev": "pnpm --filter @nullcommerce/api dev",
+    "dev:web": "pnpm --filter @nullcommerce/web dev",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:generate": "bun --filter @nullcommerce/db generate",
-    "db:migrate": "bun --filter @nullcommerce/db migrate",
-    "db:load-templates": "bun --env-file=.env packages/db/scripts/load-templates.ts",
-    "db:load-payment-methods": "bun --env-file=.env packages/db/scripts/load-payment-methods.ts",
-    "db:load-locations": "bun --env-file=.env packages/db/scripts/load-locations.ts",
+    "db:generate": "pnpm --filter @nullcommerce/db generate",
+    "db:migrate": "pnpm --filter @nullcommerce/db migrate",
+    "db:load-templates": "tsx --env-file=.env packages/db/scripts/load-templates.ts",
+    "db:load-payment-methods": "tsx --env-file=.env packages/db/scripts/load-payment-methods.ts",
+    "db:load-locations": "tsx --env-file=.env packages/db/scripts/load-locations.ts",
     "prepare": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
-    "@types/bun": "^1.4.4",
+    "@types/node": "^22.20.5",
     "lefthook": "^2.2.2",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "packageManager": "pnpm@10.15.1",
+  "engines": {
+    "node": "^22.12.0"
   }
 }

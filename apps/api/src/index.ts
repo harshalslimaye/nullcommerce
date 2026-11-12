@@ -1,3 +1,4 @@
+import { serve } from '@hono/node-server';
 import { createModelConfig, createPersonaWriterAgent } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
 import { createApp } from './app';
@@ -39,14 +40,15 @@ const paymentMethods = createPaymentMethods(db);
 const reviews = createReviews(db);
 const templates = createTemplates(db);
 
-export default {
-  port: Number(process.env.PORT ?? 3000),
-  fetch: createApp({
-    locations,
-    paymentMethods,
-    personas: createPersonas(db, { locations, paymentMethods, reviews, templates, writePersona }),
-    reviews,
-    scans: createScan(db, { runAgents }),
-    templates,
-  }).fetch,
-};
+const app = createApp({
+  locations,
+  paymentMethods,
+  personas: createPersonas(db, { locations, paymentMethods, reviews, templates, writePersona }),
+  reviews,
+  scans: createScan(db, { runAgents }),
+  templates,
+});
+
+serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 3000) }, (info) => {
+  process.stdout.write(`API listening on http://localhost:${info.port}\n`);
+});

@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import { en_IN } from '@faker-js/faker';
 import {
   browsingBudgets,
@@ -6,6 +5,7 @@ import {
   neededWithinDays,
   personaSchema,
 } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import {
   createSeededFaker,
   type DrawFactsInput,

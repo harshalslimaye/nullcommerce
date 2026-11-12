@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { locationCountries, locationSchema, locationsFileSchema } from '../../src/schemas/location';
 
 const row = {

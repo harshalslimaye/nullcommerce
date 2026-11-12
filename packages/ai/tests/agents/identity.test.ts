@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, test } from 'vitest';
 import { createIdentityAgent } from '../../src/agents/identity';
 import type { Homepage } from '../../src/shared/store-agent-helpers';
 import { answer, type ModelStep } from '../helpers/mock-model';

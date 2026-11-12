@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { defaultTop, type ListLocationsQuery, maxTop } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { createApp } from '../../src/app';
 import { stubApp, stubServices } from '../helpers/app';
 

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { buildProfile } from '../../src/lib/build-profile';
 import type { AgentResults } from '../../src/lib/run';
 

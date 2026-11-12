@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import type { PaymentMethodFilter } from '@nullcommerce/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createPaymentMethods } from '../../src/services/payment-methods';
 
 let db: Db;
@@ -72,7 +72,7 @@ describe('createPaymentMethods().list', () => {
       position: 1,
       source: 'test',
     });
-    expect(row?.id).toBeString();
+    expect(row?.id).toBeTypeOf('string');
     expect(row).not.toHaveProperty('countryId');
   });
 
@@ -110,8 +110,8 @@ describe('createPaymentMethods().list', () => {
   });
 
   test('throws on a bad top or skip', async () => {
-    expect(list([], { top: 1001 })).rejects.toThrow(RangeError);
-    expect(list([], { skip: -1 })).rejects.toThrow(RangeError);
+    await expect(list([], { top: 1001 })).rejects.toThrow(RangeError);
+    await expect(list([], { skip: -1 })).rejects.toThrow(RangeError);
   });
 
   test('gives each code one type, label and branded across the table', async () => {
@@ -147,6 +147,6 @@ describe('createPaymentMethods().forCountry', () => {
   });
 
   test('throws on a code that is not an ISO country code', async () => {
-    expect(forCountry('in')).rejects.toThrow(RangeError);
+    await expect(forCountry('in')).rejects.toThrow(RangeError);
   });
 });

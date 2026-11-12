@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { occupationPhrase } from '../../src/lib/occupation-phrase';
 import phrases from '../../src/lib/occupation-phrases.json';
 

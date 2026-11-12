@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { mustConfirmItems } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { pickMustConfirm } from '../../src/lib/must-confirm';
 import { seeded } from '../helpers/random';
 

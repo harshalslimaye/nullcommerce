@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { asc } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../src';
 import { loadLocations, locationId } from '../src/load-locations';
 import { countries } from '../src/schema/countries';
@@ -44,6 +44,16 @@ describe('locationId', () => {
   test('gives different ids for different countries and postal codes', () => {
     expect(locationId('IN', '440012')).not.toBe(locationId('LK', '440012'));
     expect(locationId('IN', '440012')).not.toBe(locationId('IN', '440010'));
+  });
+
+  // Ids already saved in the development database. Reloading relies on the same input giving the
+  // same id, so these must never change, whichever UUID library makes them.
+  test.each([
+    ['IN', '502321', '000cf7e4-c540-5263-bb5a-fe6737ea37c9'],
+    ['IN', '491222', '000fa012-feca-52f5-9b19-ef306d0eb44d'],
+    ['IN', '768003', '0012e972-3154-5390-bbc3-80f77bcd77db'],
+  ])('gives the saved id for %s %s', (iso, postalCode, id) => {
+    expect(locationId(iso, postalCode)).toBe(id);
   });
 });
 

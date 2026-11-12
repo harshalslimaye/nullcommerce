@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { parsePrice, priceRange } from '../../src/lib/price-range';
 
 const single = (amount: number) => ({ min: amount, max: amount });

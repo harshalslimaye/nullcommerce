@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { Persona } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import type { Shopper } from '../../src/lib/api';
 import {
   budgetMap,

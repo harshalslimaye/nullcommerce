@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { APICallError, NoObjectGeneratedError } from 'ai';
+import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { ScanError, scanFailure } from '../../src/shared/scan-error';
 

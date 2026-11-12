@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { type Template, templateSchema } from '@nullcommerce/shared';
 import { sql } from 'drizzle-orm';
+import { v5 as uuidv5 } from 'uuid';
 import type { Db } from './client';
 import { templates } from './schema/templates';
 
@@ -20,7 +21,7 @@ const idNamespace = '6f1d1c3e-8a52-4a52-9d57-5b6a7f2c9e10';
 // number, so a file that changes (rows added, removed or reordered) must be loaded under a new
 // source: under the same one, rows would take over each other's ids.
 export const templateId = (source: string, lineNumber: number) =>
-  Bun.randomUUIDv5(`${source}:${lineNumber}`, idNamespace);
+  uuidv5(`${source}:${lineNumber}`, idNamespace);
 
 // The lines of a file, read one at a time. The file is opened only when reading starts: readline
 // drops lines that arrive before something is listening, so opening it earlier (for example before

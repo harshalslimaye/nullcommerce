@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { USER_AGENT } from '../../src/lib/availability';
 import { resolveOrigin } from '../../src/lib/resolve-origin';
 

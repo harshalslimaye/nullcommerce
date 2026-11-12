@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { Availability, ResolvedOrigin } from '@nullcommerce/ai';
 import { ScanError } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import type { Persona } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { RunAgents } from '../../src/lib/run';
 import { createScan } from '../../src/services/scans';
 

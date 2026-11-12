@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { defaultPersonaCount, maxPersonaCount } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { createApp } from '../../src/app';
 import type { CreatePersonasError, PersonaService } from '../../src/services/personas';
 import { stubApp, stubServices } from '../helpers/app';

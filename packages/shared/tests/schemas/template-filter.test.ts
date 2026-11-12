@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { defaultTop, maxTop } from '../../src/schemas/odata';
 import { listTemplatesQuerySchema, parseTemplateFilter } from '../../src/schemas/template-filter';
 

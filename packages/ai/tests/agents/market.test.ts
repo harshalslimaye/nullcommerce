@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, test } from 'vitest';
 import { createMarketAgent } from '../../src/agents/market';
 import type { FetchedPage, FetchPage } from '../../src/lib/fetch-page';
 import { answer, fetchCall, type ModelStep } from '../helpers/mock-model';

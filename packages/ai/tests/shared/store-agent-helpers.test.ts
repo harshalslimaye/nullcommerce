@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import type { FetchedPage } from '../../src/lib/fetch-page';
 import { createFetchPageTool, describeHomepage } from '../../src/shared/store-agent-helpers';
 

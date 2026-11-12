@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { type Template, templateSchema } from '../../src/schemas/template';
 
 const validTemplate: Template = {
