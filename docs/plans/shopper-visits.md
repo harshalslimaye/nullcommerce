@@ -1,6 +1,22 @@
 # Plan: shopper visits and their messages
 
-Status: draft. Nothing here is built yet. The open questions at the end need answers before section 5.
+Status: sections 2 and 3 (shared schemas, tables, migration) are built (not committed). The rest is not built
+yet. The open questions at the end need answers before section 5.
+
+Notes from building sections 2 and 3:
+
+- `messageSchema` and its values are in `packages/shared/src/schemas/message.ts`; the visit's statuses and
+  outcomes are in their own `visit.ts`. `messageSchema` is a discriminated union on `type`, with `info` split
+  by `role`, so a thought has no `data` and a system note must have an `event`. It also caps `text` at 2,000
+  characters, accepts only http(s) page URLs, and fills a missing `url` or `data` with null.
+- `messages` has a composite foreign key `(persona_id, scan_id)` → `personas(id, scan_id)`, so a message's
+  persona always belongs to its scan; `personas` gains `unique(id, scan_id)` for it. Drizzle generated the
+  unique constraint after the foreign key that needs it, so migration `0009_soft_marvex.sql` was reordered by
+  hand.
+- `screenshots.filename` is unique, since it names one image in storage.
+- Two more `personas` checks than listed below: a running or finished visit needs `visit_started_at`
+  (`personas_visit_started_has_time`), and the outcome check also requires `finished`.
+- The API returns the new visit columns on personas already (null until visits exist).
 
 Follows the `personas` work. Each ready shopper is sent through the merchant's real store, in a real
 browser inside its own Daytona sandbox, and stops at the point of deciding whether to buy. Everything the
@@ -156,19 +172,41 @@ Pages and products used are not columns: the runner counts them in memory and wr
 ### Migration
 
 One generated migration for both tables and the new columns. `uuidv7()` is built into Postgres 18, so
-`messages.id` uses `default(sql\`uuidv7()\`)`rather than`defaultRandom()`.
+`messages.id` defaults to `uuidv7()` rather than using `defaultRandom()`.
 
 ## 4. The sandbox and browser
 
-Each shopper runs in its **own Daytona sandbox**, with Playwright and Chromium inside it. Daytona has not
-been added to the repo yet; its client goes in a new `packages/sandbox`, which the API uses.
+Each shopper gets its **own Daytona sandbox**, which runs only the browser. Everything else (the guard,
+device emulation, screenshots, the agent and every rule) runs in our own Node process and drives that
+browser remotely. Daytona's client and the browser code go in a new `packages/sandbox`, which the API uses.
+
+### How the pieces connect (settled by a spike, November 2026)
+
+- **Image.** `mcr.microsoft.com/playwright:v1.65.0-noble` with `playwright@1.65.0` installed, built once by
+  `daytona.create({ image })`. The first build took about 40 s; after that a sandbox starts in 1–5 s. The
+  Playwright version in the image and in our `playwright-core` must match exactly.
+- **Browser server.** In the sandbox, `npx playwright run-server --port 3000 --host 0.0.0.0`, started in its
+  own process session (Daytona runs a session's commands one after another, so a long-running server needs
+  a session to itself). Wait until it answers on the port before connecting.
+- **Connection.** Our process calls `chromium.connect()` on the sandbox's preview URL for port 3000 (`wss://…`).
+  `getSignedPreviewUrl(port, seconds)` puts the token in the URL, so no header is needed and the sandbox is
+  never made public. Connected about 9 s after asking for a sandbox.
+- **Node only.** `chromium.connect` hangs under Bun 1.3.14 and connects in about 2 s under Node, which is why
+  the repo moved to Node (`docs/plans/node-migration.md`).
+- **SDK.** `@daytona/sdk` (0.231 at the time; `@daytonaio/sdk` publishes the same version). Sandboxes are
+  created `ephemeral` and deleted when the visit ends.
+- **What the spike confirmed.** `context.route` set on our side blocks requests made by the page's own
+  scripts (a `POST /cart/add` from `fetch`) and navigations (`/checkout`); the store never saw them. Pixel 7
+  emulation gave an Android user agent, touch and its pixel ratio; Desktop Chrome gave 1280×720. Full-page
+  and element screenshots came back as bytes (about 165 KB for a full mobile page as JPEG; use
+  `scale: 'css'` to keep mobile ones smaller). The sandbox could reach public sites.
 
 - **Lifetime.** One sandbox per visit: created when the visit starts, deleted when it ends, fails or is
   recovered. No cookies or storage carry between shoppers.
 - **Device.** Playwright emulates the persona's device: an Android phone profile for `mobile` (screen,
   user agent, touch) or Desktop Chrome. Locale and time zone come from the persona's country (`en-IN`,
   `Asia/Kolkata`). No geolocation, notification or other permission is granted. Headless.
-- **Guard inside the sandbox** (`page.route('**/*')`), on every request:
+- **Guard on our side** (`context.route('**/*')`, applied over the remote connection), on every request:
   - Navigations: same store only, `BLOCKED_PATH` (moved out of `fetch-page.ts` so both share one list),
     and `robots.txt`.
   - Any non-GET/HEAD request is aborted, which blocks add-to-cart, sign-up, newsletter and checkout calls
@@ -176,8 +214,9 @@ been added to the repo yet; its client goes in a new `packages/sandbox`, which t
   - Known payment and checkout hosts are aborted.
   - Off-site GETs for images, fonts and scripts are allowed, so pages render.
   - Every abort becomes a `system` `error` message.
-- **Rate limit outside the sandbox.** Before each navigation the sandbox asks the API's per-store limiter
-  for a turn, so all shoppers of one store share it. Waiting does not count against the shopper's time.
+- **Rate limit in our process.** Before each action that may navigate, the browser code waits for a turn
+  from the per-store limiter, so all shoppers of one store share it. Waiting does not count against the
+  shopper's time.
 - **Actions** the model can take, each by element reference from the latest page view: `open(url)`,
   `click(ref)`, `search(text)` (only into a search box), `choose(ref, option)` for filters and sort,
   `check_delivery(ref)` (types only the persona's own postal code), `scroll`, `back`. No free-form typing,
@@ -194,13 +233,13 @@ been added to the repo yet; its client goes in a new `packages/sandbox`, which t
 Taken by code, never left to the model to remember.
 
 - After every action that loads or changes the page (navigation, click, filter, accordion, variant,
-  delivery check), the sandbox takes a full-page screenshot and keeps it on the sandbox's disk, labelled
-  with the page's URL and the action it followed.
+  delivery check), code takes a full-page screenshot and keeps it for the length of the visit (in memory or
+  a temporary file on our side), labelled with the page's URL and the action it followed.
 - When the shopper reports an issue or decision, it names the page (by URL) and optionally the element it
   means. Code attaches the latest screenshot of that page, and an element screenshot (`locator.screenshot()`)
   when the page is still open. An issue about a page seen earlier still gets the right image.
-- When the visit ends, only screenshots attached to a message are copied out of the sandbox into storage.
-  The rest go with the sandbox.
+- When the visit ends, only screenshots attached to a message are saved to storage. The rest are thrown
+  away.
 - Daytona's own Computer Use screenshot is not used: it captures the virtual desktop, not the emulated
   phone screen, and only what is visible.
 
@@ -309,6 +348,9 @@ page text.
   the text back with a model.
 - **Code takes screenshots**, after every page change, and keeps only those attached to a message.
 - **v2 chat** is per user per shopper, keyed by a nullable `user_id`.
+- **The sandbox runs only the browser.** Our Node process connects with `chromium.connect` over a signed
+  preview URL and keeps the guard, emulation, screenshots, agent and rate limiter. No secrets go into the
+  sandbox.
 
 ## Open questions
 
@@ -316,7 +358,4 @@ page text.
    Suggested: a token the merchant places as a `<meta>` tag or at `/.well-known/nullcommerce.txt`, checked
    before `POST /scans/:id/visits`, with an env allowlist of hosts for local development only.
 2. **Screenshot storage.** Local disk (`SCREENSHOTS_DIR`) in development; which object store in production?
-3. **Daytona setup.** SDK package and version (the docs name both `@daytona/sdk` and `@daytonaio/sdk`), the
-   sandbox image with Chromium and Playwright, and whether the sandbox reaches the API's rate limiter
-   directly or the agent drives the browser over Daytona's process API.
-4. **Concurrency and cost.** How many visits may run at once, and a step and token cap per visit.
+3. **Concurrency and cost.** How many visits may run at once, and a step and token cap per visit.

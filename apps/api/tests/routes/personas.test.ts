@@ -17,6 +17,12 @@ const row = {
   errorKind: null,
   errorMessage: null,
   failedAt: null,
+  visitStatus: null,
+  visitOutcome: null,
+  visitErrorKind: null,
+  visitErrorMessage: null,
+  visitStartedAt: null,
+  visitFinishedAt: null,
 };
 
 const appWith = (personas: Partial<PersonaService>) =>

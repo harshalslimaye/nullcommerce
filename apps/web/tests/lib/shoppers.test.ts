@@ -77,6 +77,12 @@ const shopper = (overrides: Overrides = {}, status: Shopper['status'] = 'ready')
   errorKind: null,
   errorMessage: null,
   failedAt: null,
+  visitStatus: null,
+  visitOutcome: null,
+  visitErrorKind: null,
+  visitErrorMessage: null,
+  visitStartedAt: null,
+  visitFinishedAt: null,
 });
 
 const ready = (overrides: Overrides = {}) => shopper(overrides) as ReadyShopper;

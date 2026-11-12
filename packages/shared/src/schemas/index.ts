@@ -1,5 +1,6 @@
 export * from './location';
 export * from './location-filter';
+export * from './message';
 export * from './odata';
 export * from './payment';
 export * from './payment-filter';
@@ -9,3 +10,4 @@ export * from './review-filter';
 export * from './store';
 export * from './template';
 export * from './template-filter';
+export * from './visit';
