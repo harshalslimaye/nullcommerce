@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/source-serif-4": "^5.3.1",
+    "@nullcommerce/shared": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-router": "^1.170.46",
     "hono": "^4.13.14",

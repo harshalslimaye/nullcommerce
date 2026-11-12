@@ -11,3 +11,41 @@ export async function listScans(): Promise<Scan[]> {
   if (!res.ok) throw new Error(`Could not load scans (${res.status})`);
   return res.json();
 }
+
+// Null when no scan has this id.
+export async function getScan(id: string): Promise<Scan | null> {
+  const res = await api.scans[':id'].$get({ param: { id } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Could not load this scan (${res.status})`);
+  return res.json();
+}
+
+export async function startScan(url: string): Promise<Scan> {
+  const res = await api.scans.$post({ json: { url } });
+  if (!res.ok) throw new Error(`Could not start a scan (${res.status})`);
+  return res.json();
+}
+
+// Thrown when the API refuses to create shoppers; `code` is its error, e.g. `country_required`.
+export class CreateShoppersError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+// Creates a scan's shoppers, or writes its failed ones again when it already has them.
+export async function createShoppers(scanId: string, country?: string): Promise<void> {
+  // The route parses its own body, so the typed client takes it as a plain request body.
+  const res = await api.scans[':id'].personas.$post(
+    { param: { id: scanId } },
+    {
+      init: {
+        body: JSON.stringify(country ? { country } : {}),
+        headers: { 'content-type': 'application/json' },
+      },
+    },
+  );
+  if (res.ok) return;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new CreateShoppersError(body?.error ?? `http_${res.status}`);
+}

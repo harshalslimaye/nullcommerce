@@ -32,6 +32,8 @@
   --brick-bg: #f7e4e1;
   --progress: #7a8640;
   --skel: #ece8e0;
+  --olive-bar: #7a8640;
+  --stone-bar: #a8a296;
 }
 
 [data-theme="dark"] {
@@ -62,6 +64,8 @@
   --brick-bg: #3a1f1c;
   --progress: #a9b46a;
   --skel: #302e29;
+  --olive-bar: #a9b46a;
+  --stone-bar: #7a7468;
 }
 
 @theme inline {
@@ -91,6 +95,8 @@
   --color-brick-bg: var(--brick-bg);
   --color-progress: var(--progress);
   --color-skel: var(--skel);
+  --color-olive-bar: var(--olive-bar);
+  --color-stone-bar: var(--stone-bar);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
