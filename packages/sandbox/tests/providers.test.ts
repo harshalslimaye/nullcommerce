@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
+  closeAllBrowsers,
   createDaytonaBrowserProvider,
   createLocalBrowserProvider,
   playwrightVersion,
@@ -24,6 +25,21 @@ describe('createLocalBrowserProvider', () => {
     expect(handle.browser.isConnected()).toBe(true);
     await handle.close();
     expect(handle.browser.isConnected()).toBe(false);
+  });
+});
+
+describe('closeAllBrowsers', () => {
+  test('closes every browser still open, and forgets the ones already closed', async () => {
+    const provider = createLocalBrowserProvider();
+    const first = await provider();
+    const second = await provider();
+    const third = await provider();
+    await third.close();
+
+    expect(await closeAllBrowsers()).toBe(2);
+    expect(first.browser.isConnected()).toBe(false);
+    expect(second.browser.isConnected()).toBe(false);
+    expect(await closeAllBrowsers()).toBe(0);
   });
 });
 

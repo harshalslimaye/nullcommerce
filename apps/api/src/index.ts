@@ -1,10 +1,16 @@
 import { serve } from '@hono/node-server';
 import { createModelConfig, createPersonaWriterAgent, createShopperAgent } from '@nullcommerce/ai';
 import { createDb } from '@nullcommerce/db';
-import { createDaytonaBrowserProvider, createLocalBrowserProvider } from '@nullcommerce/sandbox';
+import {
+  closeAllBrowsers,
+  createDaytonaBrowserProvider,
+  createLocalBrowserProvider,
+  deleteLeftoverSandboxes,
+} from '@nullcommerce/sandbox';
 import { createApp } from './app';
 import { failInterruptedRuns } from './lib/recover';
 import { createAgentRunner } from './lib/run';
+import { closeBrowsersOnExit } from './lib/shutdown';
 import { createVisitRunner } from './lib/visit-runner';
 import { createLocations } from './services/locations';
 import { createMessages } from './services/messages';
@@ -51,6 +57,18 @@ if (interrupted.scans || interrupted.personas || interrupted.visits) {
     `Marked ${interrupted.scans} scans, ${interrupted.personas} shoppers and ${interrupted.visits} visits as interrupted`,
   );
 }
+// Their sandboxes would otherwise hold the account's CPU and memory until they idle out.
+if (process.env.DAYTONA_API_KEY) {
+  const deleted = await deleteLeftoverSandboxes({ apiKey: process.env.DAYTONA_API_KEY }).catch(
+    (error) => {
+      console.error('Could not delete leftover Daytona sandboxes', error);
+      return 0;
+    },
+  );
+  if (deleted) console.warn(`Deleted ${deleted} leftover Daytona sandboxes`);
+}
+// And when this process stops, its own are closed before it goes.
+closeBrowsersOnExit({ closeAll: closeAllBrowsers });
 
 const screenshotsDir = process.env.SCREENSHOTS_DIR || undefined;
 

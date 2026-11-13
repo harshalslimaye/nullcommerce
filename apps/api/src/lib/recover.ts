@@ -31,8 +31,8 @@ export async function failInterruptedRuns(db: Db, now = new Date()) {
     .where(eq(personas.status, 'loading'))
     .returning({ id: personas.id });
 
-  // A visit's browser went with the run. A Daytona sandbox left behind stops and deletes itself once
-  // idle (its `autoStopInterval`).
+  // A visit's browser went with the run. Its Daytona sandbox is deleted at startup too
+  // (`deleteLeftoverSandboxes`).
   const failedVisits = await db
     .update(personas)
     .set({
