@@ -42,6 +42,17 @@ const pages: Record<string, () => string> = {
       <button id="hidden" style="display:none">Hidden</button>
       <div style="height:2000px"></div>`,
     ),
+  // A page that embeds frames the guard must stop, as stores do with checkout widgets, Shop Pay and
+  // chat boxes: one for checkout, one that redirects there, and one on another site.
+  '/framed': () =>
+    layout(
+      'Framed page',
+      `<h1>Framed page</h1>
+      <iframe src="/checkout" title="Fast checkout"></iframe>
+      <iframe src="/buy-now" title="Buy now"></iframe>
+      <iframe src="https://elsewhere.example/chat" title="Chat"></iframe>
+      <a href="/products/silver-coin">Silver coin</a>`,
+    ),
   '/products/silver-coin': () =>
     layout(
       'Pure Silver Coin',

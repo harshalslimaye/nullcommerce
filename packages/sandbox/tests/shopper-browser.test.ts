@@ -216,6 +216,41 @@ describe('never transacting', () => {
     expect(reached('/cart')).toBe(false);
   });
 
+  test('blocks checkout and off-site frames, and still shows the page around them', async () => {
+    const current = await start();
+
+    const result = await current.open('/framed');
+
+    expect(result.ok && result.view.title).toBe('Framed page');
+    expect(result.ok && result.blocked).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          url: `${store.origin}/checkout`,
+          reason: 'blocked_path',
+          isDocument: true,
+          isMainFrame: false,
+        }),
+        expect.objectContaining({
+          url: 'https://elsewhere.example/chat',
+          reason: 'off_site',
+          isMainFrame: false,
+        }),
+      ]),
+    );
+    expect(reached('/checkout')).toBe(false);
+  });
+
+  test('still refuses the page itself when it is checkout', async () => {
+    const current = await start();
+    await current.open('/framed');
+
+    const result = await current.open('/buy-now');
+
+    expect(result).toMatchObject({ ok: false, refusal: 'blocked', blockReason: 'blocked_path' });
+    expect(result.blocked).toContainEqual(expect.objectContaining({ isMainFrame: true }));
+    expect(reached('/checkout')).toBe(false);
+  });
+
   test('follows an allowed redirect to the right address', async () => {
     const current = await start();
 
