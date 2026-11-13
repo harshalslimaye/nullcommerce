@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { countries } from '../../src/schema/countries';
 import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db';
@@ -31,7 +31,7 @@ describe('countries', () => {
     const [saved] = await db.insert(countries).values(country).returning();
 
     expect(saved).toMatchObject(country);
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('accepts every basis', async () => {

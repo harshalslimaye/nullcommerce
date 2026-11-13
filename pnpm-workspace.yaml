@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm blocks install scripts of dependencies unless they are listed here.
+onlyBuiltDependencies:
+  - esbuild
+  - lefthook
+
+# Install scripts that are not needed and stay blocked without a warning.
+ignoredBuiltDependencies:
+  - protobufjs

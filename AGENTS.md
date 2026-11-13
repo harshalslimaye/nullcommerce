@@ -36,7 +36,7 @@ Null Commerce helps online store owners see their store the way their shoppers d
 These are product requirements, not nice-to-haves. Enforce them in code (browser layer, job runner, API), never only in model prompts.
 
 - **Never transact.** Simulated shoppers must never place orders, enter payment details, create accounts, log in, subscribe, or submit any form that changes store state. Checkout, payment, account and sign-up flows must be blocked at the browser/network layer.
-- **Authorised stores only.** Only run against stores the merchant owns or is authorised to test. Verify ownership before any run.
+- **Authorised stores only.** Only run against stores the merchant owns or is authorised to test. In production, verify ownership before any run; development skips the check but still runs only against stores we may test.
 - **Respect automated-visitor rules.** Honour `robots.txt` and the store's rules for bots, and rate-limit requests.
 - **Honest reporting.** Results are counts of simulated shoppers ("4 of 10 simulated shoppers…"). Never present them as real-customer percentages, predicted conversion rates, or guaranteed sales impact. Phrase recommendations as things to test, not promises. This applies to UI copy, reports, exports and model output alike.
 - **Evidence or it didn't happen.** Every finding must reference the page(s) it came from. Drop or flag findings that have no supporting evidence.
@@ -105,55 +105,60 @@ packages/db/
 
 ## Project status
 
-Early build. The monorepo, tooling and database are set up. The database has seven tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data), and `locations` (real city, region and postal code rows from GeoNames per country, loaded from `packages/db/data/locations.json`, that a persona's location is drawn from), and `personas` (the simulated shoppers of a scan, each a versioned JSON document plus a Markdown description). The API serves, under `/rest/v01`:
+Early build. The monorepo, tooling and database are set up. The database has nine tables: `scans`, `templates` (a library of shopper identities that a later per-scan persona will reference), `reviews` (real shoppers' reviews from public datasets, loaded by hand, that a later step rewrites into a persona's past experiences), and `countries` and `payment_methods` (heuristic candidate payment methods per country, loaded from `packages/db/data/payment-methods.json`, that a persona's payment preference is drawn from; not market data), and `locations` (real city, region and postal code rows from GeoNames per country, loaded from `packages/db/data/locations.json`, that a persona's location is drawn from), and `personas` (the simulated shoppers of a scan, each a versioned JSON document plus a Markdown description, with the state of its one visit to the store in `visit_*` columns), and `messages` and `screenshots` (a shopper's visit as an ordered story of messages, with screenshots as evidence; see `docs/plans/shopper-visits.md`; written by the visit runner). The API serves, under `/rest/v01`:
 
 - `GET /health`
-- `GET /scans` (newest first), `GET /scans/:id` and `POST /scans`. Each scan has `createdAt` and `shoppers`, a count of its personas by state (`total`, `ready`, `failed`, `loading`)
+- `GET /scans` (newest first), `GET /scans/:id` and `POST /scans`. Each scan has `createdAt`, `shoppers`, a count of its personas by state (`total`, `ready`, `failed`, `loading`), and `visits`, a count of their visits by state (`queued`, `running`, `finished`, `failed`)
 - `GET /templates`, filtered with a subset of OData `$filter` (e.g. `?$filter=age ge 25 and gender eq 'female'`) and paged with `$top` (default 100, at most 1000) and `$skip`
 - `GET /reviews`, filtered and paged the same way (`sentiment`, `category`, `source`); the table is empty until data is loaded
 - `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
 - `GET /locations`, filtered and paged the same way (`country`, `city`, `region`, `postalCode`, `source`)
 - `POST /scans/:id/personas` (optional `country` and `count`) and `GET /scans/:id/personas`: create a scan's shoppers, which are written in the background, and list them. A repeat `POST` writes only the failed shoppers again
-- `GET /personas/:id`
+- `POST /scans/:id/visits`: start a visit for every ready shopper of the scan, run in the background (202 with `queued`). Each shopper visits once; a repeat runs only failed visits again, after deleting what they wrote. Needs a model key and `SCREENSHOTS_DIR`, and is refused in production until store ownership can be verified
+- `GET /personas/:id`, with the state of the shopper's visit (`visitStatus`, `visitOutcome`…)
+- `GET /personas/:id/messages` (optional `after`, a message id): the shopper's story of their visit in order, each message with its screenshots.
+- `GET /screenshots/:id`: a screenshot's image, read from `SCREENSHOTS_DIR` (local files for now; where they live in production is still open)
 
-Scans and shoppers are finished by background runs inside the API process. A scan fails at once (`model_unavailable`) when no model key is set, and on startup the API fails anything still loading (`interrupted`, `apps/api/src/lib/recover.ts`), since its run was lost. This assumes a single API process.
+Scans, shoppers and visits are finished by background runs inside the API process. Visits run at most `MAX_CONCURRENT_VISITS` (default 2) at once across all scans, each stopped after `MAX_VISIT_MINUTES` (default 20), with page loads to each store spaced by its robots.txt crawl delay or 1 s. A shopper's browser runs in a Daytona sandbox when `DAYTONA_API_KEY` is set, otherwise in local Chromium. A scan fails at once (`model_unavailable`) when no model key is set, and on startup the API fails anything still loading, and visits still queued or running (`interrupted`, `apps/api/src/lib/recover.ts`), since its run was lost. This assumes a single API process.
 
-The web app (`apps/web`) has the scans list, a scan's Overview and its Shoppers page so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
+The web app (`apps/web`) has the scans list, a scan's Overview, its Shoppers page and a page for each shopper's visit (`/scans/$scanId/shoppers/$shopperId`) so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers", "Shoppers ready", "Shoppers visiting" and "Visits finished" (the design's "Report ready" waits for the report). Once shoppers are ready, the Overview sends them through the store with `POST /scans/:id/visits`, and sends failed visits again; the Shoppers page shows each shopper's visit state or outcome on their card. The shopper page shows the visit as a stream of messages (thoughts, actions, issues with screenshots, notes from our own code, and the decision), keeps "ran out of time" apart from "not buying", and polls while a visit is queued or running.
 
 ## Commands
 
-First-time setup: `cp .env.example .env`, then `bun install` and `bun run db:up`.
+Needs Node 22 (`.nvmrc`; `nvm use`) and pnpm (the version in `packageManager`). First-time setup: `cp .env.example .env`, then `pnpm install`, `pnpm --filter @nullcommerce/sandbox install-browser` (Chromium for the browser tests, about 100 MB) and `pnpm db:up`.
 
-`bun install` also installs the Lefthook git hooks (`lefthook.yml`). Before every commit they run Biome on the staged files and the full test suite; the commit is blocked if either fails. Fix the problem rather than skipping the hook.
+`pnpm install` also installs the Lefthook git hooks (`lefthook.yml`). Before every commit they run Biome on the staged files and the full test suite; the commit is blocked if either fails. Fix the problem rather than skipping the hook.
 
 All commands run from the repo root.
 
-- `bun run dev`: start the API with reload on save (http://localhost:3000)
-- `bun run dev:web`: start the web app (http://localhost:5173). It proxies `/rest` to the API, so run `bun run dev` too; set `API_URL` to use another API
-- `bun run test`: run every workspace's tests
-- `bun run typecheck`: type-check every workspace
-- `bun run lint`: lint and format check (Biome)
-- `bun run format`: apply Biome fixes and formatting
-- `bun run db:up` / `bun run db:down`: start or stop Postgres 18 in Docker
-- `bun run db:generate`: generate a migration from schema changes
-- `bun run db:migrate`: apply migrations
-- `bun run db:load-templates <file> [--source <name>] [--dry-run]`: load a JSON Lines persona dataset into `templates` (age 18 to 80 only). Safe to re-run. Use `--dry-run` first; it prints counts only
-- `bun run db:load-payment-methods <file> [--dry-run]`: load the payment methods seed file (`packages/db/data/payment-methods.json`) into `countries` and `payment_methods`. Safe to re-run. Use `--dry-run` first; it prints counts only
-- `bun run db:load-locations <file> [--dry-run]`: load the location seed file (`packages/db/data/locations.json`) into `locations`. Load payment methods first, because it needs the country to exist. Safe to re-run. Use `--dry-run` first; it prints counts only
+- `pnpm dev`: start the API with reload on save (http://localhost:3000)
+- `pnpm dev:web`: start the web app (http://localhost:5173). It proxies `/rest` to the API, so run `pnpm dev` too; set `API_URL` to use another API
+- `pnpm test`: run every workspace's tests (Vitest), one workspace at a time because `db` and `api` share the test database
+- `pnpm --filter @nullcommerce/sandbox test:daytona`: also run the test that starts a real Daytona sandbox (needs `DAYTONA_API_KEY`; costs money; visits only Books to Scrape, a site made for testing scrapers)
+- `pnpm typecheck`: type-check every workspace
+- `pnpm lint`: lint and format check (Biome)
+- `pnpm format`: apply Biome fixes and formatting
+- `pnpm db:up` / `pnpm db:down`: start or stop Postgres 18 in Docker
+- `pnpm db:generate`: generate a migration from schema changes
+- `pnpm db:migrate`: apply migrations
+- `pnpm db:load-templates <file> [--source <name>] [--dry-run]`: load a JSON Lines persona dataset into `templates` (age 18 to 80 only). Safe to re-run. Use `--dry-run` first; it prints counts only
+- `pnpm db:load-payment-methods <file> [--dry-run]`: load the payment methods seed file (`packages/db/data/payment-methods.json`) into `countries` and `payment_methods`. Safe to re-run. Use `--dry-run` first; it prints counts only
+- `pnpm db:load-locations <file> [--dry-run]`: load the location seed file (`packages/db/data/locations.json`) into `locations`. Load payment methods first, because it needs the country to exist. Safe to re-run. Use `--dry-run` first; it prints counts only
 
-Single test file: `cd apps/api && bun test tests/routes/health.test.ts`. Filter by test name with `bun test -t "responds with ok"`.
+Single test file: `cd apps/api && pnpm test tests/routes/health.test.ts`. Filter by test name with `pnpm test -t "responds with ok"`.
 
 ## Architecture
 
-Bun workspaces monorepo. Apps are things that run; packages are imported by apps.
+pnpm workspaces monorepo on Node 22. TypeScript runs with `tsx` (it allows the extensionless imports used throughout), tests with Vitest. Apps are things that run; packages are imported by apps.
 
 - **`apps/api`** (`@nullcommerce/api`): Hono server. `src/app.ts` builds the app and exports `AppType` for Hono's typed client; `src/index.ts` starts the server. Each route group lives in `src/routes/` and is mounted in `app.ts`.
 - **`apps/web`** (`@nullcommerce/web`): the merchant's web app. Vite, React, TanStack Router (file-based routes in `src/routes/`; `src/routeTree.gen.ts` is generated by the Vite plugin and committed), TanStack Query and Tailwind CSS v4. It calls the API through Hono's typed client (`src/lib/api.ts`), importing only the `AppType` type from `@nullcommerce/api`. The design tokens (light and dark) are CSS variables in `src/styles.css`, used as Tailwind colours such as `bg-card` and `text-stone`. Logic that shapes API data for screens lives in `src/lib/` as plain functions, so it can be tested without rendering.
 - **`packages/db`** (`@nullcommerce/db`): Drizzle ORM with postgres.js. Tables go in `src/schema/`, one file per table, re-exported from `src/schema/index.ts`. Migrations are generated into `drizzle/`. `createDb(url)` takes the URL explicitly so tests can point at the test database.
 - **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `scans.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
 
-- **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges), `src/providers/` model settings (xAI and OpenAI, picked with `AI_PROVIDER`), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
+- **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market, persona writer, and the shopper, which drives a shopper's browser through one visit and hands each step's messages to a `record` callback), `src/tools/` the shopper's tools (one file per tool, sharing one visit's state in `visit.ts`), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges, and how a browser page is shown to the shopper), `src/providers/` model settings (xAI and OpenAI, picked with `AI_PROVIDER`), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
+- **`packages/sandbox`** (`@nullcommerce/sandbox`): a simulated shopper's browser. `guard.ts` decides for every request whether it may go out (no writes, no cart, checkout, account or payment pages, nothing off the store, robots.txt), `shopper-browser.ts` drives one shopper's browser through a small set of actions (open, click, search, check delivery, choose, scroll, back) with the guard in front, page and product limits, and a screenshot after every action, `page-view.ts` reads what the shopper sees, `devices.ts` emulates the phone or desktop, and `providers.ts` starts the browser in a Daytona sandbox (Chromium only; our process connects with `chromium.connect`) or locally. Redirects are followed in our code so every hop passes the guard. Uses `playwright-core` at an exact version that must match the sandbox image.
 
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 
-Configuration lives at the root: `tsconfig.base.json` (each workspace extends it), `biome.json`, `docker-compose.yml` and `.env`. Workspace scripts load the root `.env` with `--env-file=../../.env`. Docker Compose creates two databases: `nullcommerce` for development and `nullcommerce_test` for tests.
+Configuration lives at the root: `tsconfig.base.json` (each workspace extends it), `biome.json`, `docker-compose.yml` and `.env`. Scripts load the root `.env` with `--env-file` (`tsx` or `node`), and the `api` and `db` Vitest configs read it themselves; variables already set in the shell win. Docker Compose creates two databases: `nullcommerce` for development and `nullcommerce_test` for tests.

@@ -1,9 +1,9 @@
 import { type Db, schema } from '@nullcommerce/db';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 const { personas, scans } = schema;
 
-// Scans and shoppers are finished by background runs inside this process, so anything still loading
+// Scans, shoppers and visits are finished by background runs inside this process, so anything still loading
 // when the server starts lost its run and would stay loading for good. Saved as failed instead, so a
 // scan can be run again and failed shoppers written again. Call once at startup, before serving.
 // Assumes one API process: a second one starting would fail the first one's live runs.
@@ -31,5 +31,22 @@ export async function failInterruptedRuns(db: Db, now = new Date()) {
     .where(eq(personas.status, 'loading'))
     .returning({ id: personas.id });
 
-  return { scans: failedScans.length, personas: failedPersonas.length };
+  // A visit's browser went with the run. A Daytona sandbox left behind stops and deletes itself once
+  // idle (its `autoStopInterval`).
+  const failedVisits = await db
+    .update(personas)
+    .set({
+      visitStatus: 'failed',
+      visitErrorKind: errorKind,
+      visitErrorMessage: 'The server restarted while this shopper was visiting.',
+      visitFinishedAt: now,
+    })
+    .where(inArray(personas.visitStatus, ['queued', 'running']))
+    .returning({ id: personas.id });
+
+  return {
+    scans: failedScans.length,
+    personas: failedPersonas.length,
+    visits: failedVisits.length,
+  };
 }

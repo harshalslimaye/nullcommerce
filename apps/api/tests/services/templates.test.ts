@@ -1,4 +1,3 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import {
@@ -7,6 +6,7 @@ import {
   maxPersonaCount,
   type TemplateFilter,
 } from '@nullcommerce/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createTemplates } from '../../src/services/templates';
 
 const base = {
@@ -78,7 +78,7 @@ describe('createTemplates().list', () => {
     const [first] = await createTemplates(db).list({ filters: [age('le', 25)], top: 100, skip: 0 });
 
     expect(first).toMatchObject(young);
-    expect(first?.id).toBeString();
+    expect(first?.id).toBeTypeOf('string');
   });
 
   test('orders templates of the same age by id', async () => {

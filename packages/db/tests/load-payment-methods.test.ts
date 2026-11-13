@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { asc } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../src';
 import {
   countryId,
@@ -55,6 +55,25 @@ describe('countryName', () => {
 
   test('fails for a code with no name', () => {
     expect(() => countryName('XX')).toThrow("No country name for 'XX'");
+  });
+});
+
+// Ids already saved in the development database. Reloading relies on the same input giving the same
+// id, so these must never change, whichever UUID library makes them.
+describe('saved ids', () => {
+  test.each([
+    ['AD', '37a237ef-57af-547c-8c03-36cb33ae6776'],
+    ['AE', '3ebcb870-92fa-5eba-84b2-ba72a5c76553'],
+  ])('gives the saved country id for %s', (iso, id) => {
+    expect(countryId(iso)).toBe(id);
+  });
+
+  test.each([
+    ['GP', 'bank_transfer', '0019b3bc-079b-5052-8733-2528ec72846f'],
+    ['MN', 'realtime_bank', '007ada6c-b130-56cc-8ed5-8ff0ef88acff'],
+    ['JO', 'credit_card', '0083c583-3bbc-5702-9ff8-5a95e6682702'],
+  ])('gives the saved payment method id for %s %s', (iso, code, id) => {
+    expect(paymentMethodId(iso, code)).toBe(id);
   });
 });
 
@@ -177,14 +196,14 @@ describe('loadPaymentMethods', () => {
       ['KI', { basis: 'specific', methods: ['pix'] }],
     ]);
 
-    expect(loadPaymentMethods(db, invalid)).rejects.toThrow("Unknown method 'pix'");
+    await expect(loadPaymentMethods(db, invalid)).rejects.toThrow("Unknown method 'pix'");
     expect(await db.select().from(countries)).toEqual([]);
   });
 
   test('writes nothing for a code with no country name', async () => {
     const unnamed = file([['XX', { basis: 'specific', methods: ['upi'] }]]);
 
-    expect(loadPaymentMethods(db, unnamed)).rejects.toThrow("No country name for 'XX'");
+    await expect(loadPaymentMethods(db, unnamed)).rejects.toThrow("No country name for 'XX'");
     expect(await db.select().from(countries)).toEqual([]);
   });
 

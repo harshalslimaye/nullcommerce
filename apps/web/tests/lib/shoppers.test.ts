@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { Persona } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import type { Shopper } from '../../src/lib/api';
 import {
   budgetMap,
@@ -77,6 +77,12 @@ const shopper = (overrides: Overrides = {}, status: Shopper['status'] = 'ready')
   errorKind: null,
   errorMessage: null,
   failedAt: null,
+  visitStatus: null,
+  visitOutcome: null,
+  visitErrorKind: null,
+  visitErrorMessage: null,
+  visitStartedAt: null,
+  visitFinishedAt: null,
 });
 
 const ready = (overrides: Overrides = {}) => shopper(overrides) as ReadyShopper;

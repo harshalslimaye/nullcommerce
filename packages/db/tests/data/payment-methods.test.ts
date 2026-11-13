@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { paymentMethodsFileSchema } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import data from '../../data/payment-methods.json';
 
 const file = paymentMethodsFileSchema.parse(data);

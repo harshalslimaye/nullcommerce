@@ -15,13 +15,22 @@ export type OverviewState =
   // Read, with no shoppers yet.
   | 'read'
   | 'creating'
-  | 'created';
+  | 'created'
+  // Shoppers sent through the store, some still waiting or browsing.
+  | 'visiting'
+  // Every visit has ended, finished or failed.
+  | 'visited';
 
 export function overviewState(scan: Scan): OverviewState {
   if (scan.status === 'loading') return 'reading';
   if (scan.status === 'failed') return 'failed';
   const { shoppers } = scan;
-  if (shoppers.total > 0) return shoppers.loading > 0 ? 'creating' : 'created';
+  if (shoppers.total > 0) {
+    if (shoppers.loading > 0) return 'creating';
+    const { queued, running, finished, failed } = scan.visits;
+    if (queued + running > 0) return 'visiting';
+    return finished + failed > 0 ? 'visited' : 'created';
+  }
   const country = scan.profile?.market.country;
   if (!country) return 'noCountry';
   return isSupported(country) ? 'read' : 'unsupported';
@@ -141,3 +150,15 @@ const createErrorText: Record<string, string> = {
 
 export const createErrorReason = (error: string) =>
   createErrorText[error] ?? "We couldn't create shoppers. Try again in a moment.";
+
+// What the API says when visits can't start, in the merchant's words.
+const startErrorText: Record<string, string> = {
+  scan_not_ready: "We haven't finished reading this store yet.",
+  no_shoppers: 'None of the shoppers are ready yet.',
+  store_not_verified: "We can only send shoppers to a store once we've checked you own it.",
+  model_unavailable: "Sending shoppers isn't set up on this server yet.",
+  screenshots_unavailable: "Sending shoppers isn't set up on this server yet.",
+};
+
+export const startErrorReason = (error: string) =>
+  startErrorText[error] ?? "We couldn't send the shoppers. Try again in a moment.";

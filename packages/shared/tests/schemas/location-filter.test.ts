@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { parseLocationFilter } from '../../src/schemas/location-filter';
 
 const filters = (input: string) => {

@@ -153,3 +153,6 @@ personas-titled.jsonl
 
 # TanStack Router plugin cache
 .tanstack/
+
+# Shoppers' screenshots saved by local visits (SCREENSHOTS_DIR)
+.screenshots/

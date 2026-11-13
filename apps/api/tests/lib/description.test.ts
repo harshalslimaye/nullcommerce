@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { PersonaFacts, PersonaWriterOutput } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { buildPersona } from '../../src/lib/description';
 
 const facts = (identity: Partial<PersonaFacts['identity']> = {}): PersonaFacts => ({

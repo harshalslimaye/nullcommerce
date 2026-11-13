@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import type { Scan } from '../../src/lib/api';
 import {
   attentionItems,
@@ -12,6 +12,7 @@ import {
 
 const now = new Date(2026, 10, 12, 15, 0);
 const noShoppers = { total: 0, ready: 0, failed: 0, loading: 0 };
+const noVisits = { queued: 0, running: 0, finished: 0, failed: 0 };
 
 const scan = (overrides: Partial<Scan>): Scan => ({
   id: crypto.randomUUID(),
@@ -27,6 +28,7 @@ const scan = (overrides: Partial<Scan>): Scan => ({
   failedAt: null,
   createdAt: new Date(2026, 10, 12, 10, 40).toISOString(),
   shoppers: noShoppers,
+  visits: noVisits,
   ...overrides,
 });
 
@@ -120,6 +122,24 @@ describe('toRows', () => {
     expect(clean?.detail).toBe('');
   });
 
+  test('follows the visits once shoppers are sent, with progress and failures', () => {
+    const sent = (queued: number, running: number, finished: number, failedVisits: number) =>
+      ready({
+        shoppers: shoppers(10, 10, 0),
+        visits: { queued, running, finished, failed: failedVisits },
+      });
+    const [visiting, visited, clean] = toRows(
+      [sent(3, 2, 4, 1), sent(0, 0, 8, 2), sent(0, 0, 10, 0)],
+      now,
+    );
+
+    expect(visiting).toMatchObject({ state: 'visiting', detail: '5 of 10 visited' });
+    expect(visited).toMatchObject({ state: 'visited', detail: "2 of 10 couldn't finish" });
+    expect(clean).toMatchObject({ state: 'visited', detail: '' });
+    expect(isRunning('visiting')).toBe(true);
+    expect(isRunning('visited')).toBe(false);
+  });
+
   test('counts shoppers only once some exist', () => {
     const [none, some] = toRows([ready(), ready({ shoppers: shoppers(10, 10, 0) })], now);
     expect(none?.shoppers).toBeNull();
@@ -185,6 +205,17 @@ describe('storeOptions', () => {
 
 describe('attentionItems', () => {
   const items = (scans: Scan[]) => attentionItems(toRows(scans, now), scans);
+
+  test('flags visits that could not finish', () => {
+    const [item] = items([
+      ready({
+        shoppers: shoppers(10, 10, 0),
+        visits: { queued: 0, running: 0, finished: 8, failed: 2 },
+      }),
+    ]);
+    expect(item).toMatchObject({ tag: 'Some visits failed', tone: 'brick' });
+    expect(item?.text).toContain('2 of 10 simulated shoppers');
+  });
 
   test('flags a store that could not be read, with the reason', () => {
     const [item] = items([failed()]);

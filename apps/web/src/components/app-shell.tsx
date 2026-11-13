@@ -220,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 export type Crumb =
   | { label: string }
   | { label: string; to: '/scans' }
-  | { label: string; to: '/scans/$scanId'; scanId: string };
+  | { label: string; to: '/scans/$scanId' | '/scans/$scanId/shoppers'; scanId: string };
 
 const crumbClass = 'font-medium text-stone no-underline hover:text-primary-hover';
 
@@ -252,8 +252,20 @@ export function PageHeader({
             className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap text-sm"
           >
             {crumbs.map((crumb, index) => (
-              <span key={crumb.label} className="flex min-w-0 items-center gap-2">
-                {index > 0 && <span className="text-stone">/</span>}
+              <span
+                key={crumb.label}
+                // A phone shows only the last two crumbs, so the current page's name has room.
+                className={`min-w-0 items-center gap-2 ${
+                  index < crumbs.length - 2 ? 'hidden sm:flex' : 'flex'
+                }`}
+              >
+                {index > 0 && (
+                  <span
+                    className={`text-stone ${index === crumbs.length - 2 ? 'hidden sm:inline' : ''}`}
+                  >
+                    /
+                  </span>
+                )}
                 {'scanId' in crumb && (
                   <Link
                     to={crumb.to}

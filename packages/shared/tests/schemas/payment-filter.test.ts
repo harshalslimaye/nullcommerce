@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { defaultTop } from '../../src/schemas/odata';
 import {
   listPaymentMethodsQuerySchema,

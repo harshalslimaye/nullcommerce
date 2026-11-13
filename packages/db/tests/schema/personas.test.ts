@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Persona, personaSchema } from '@nullcommerce/shared';
 import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { personas } from '../../src/schema/personas';
 import { scans } from '../../src/schema/scans';
@@ -87,13 +87,21 @@ function insertRaw(overrides: Record<string, unknown>) {
     description: null,
     errorKind: null,
     failedAt: null,
+    visitStatus: null,
+    visitOutcome: null,
+    visitErrorKind: null,
+    visitStartedAt: null,
+    visitFinishedAt: null,
     ...overrides,
   };
 
   return db.execute(sql`
-    insert into personas (scan_id, status, persona, description, error_kind, failed_at)
+    insert into personas (scan_id, status, persona, description, error_kind, failed_at,
+      visit_status, visit_outcome, visit_error_kind, visit_started_at, visit_finished_at)
     values (${scanId}, ${values.status}, ${values.persona}::jsonb,
-      ${values.description}, ${values.errorKind}, ${values.failedAt})
+      ${values.description}, ${values.errorKind}, ${values.failedAt},
+      ${values.visitStatus}, ${values.visitOutcome}, ${values.visitErrorKind},
+      ${values.visitStartedAt}, ${values.visitFinishedAt})
   `);
 }
 
@@ -109,8 +117,14 @@ describe('personas', () => {
       errorKind: null,
       errorMessage: null,
       failedAt: null,
+      visitStatus: null,
+      visitOutcome: null,
+      visitErrorKind: null,
+      visitErrorMessage: null,
+      visitStartedAt: null,
+      visitFinishedAt: null,
     });
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('saves a ready persona and returns its document and Markdown unchanged', async () => {
@@ -180,6 +194,105 @@ describe('personas', () => {
     ],
   ])('rejects %s', async (_, overrides, constraint) => {
     expect(await violatedConstraint(insertRaw(overrides))).toBe(constraint);
+  });
+
+  test('saves a finished visit with its outcome', async () => {
+    const visit = {
+      visitStatus: 'finished' as const,
+      visitOutcome: 'ran_out_of_time' as const,
+      visitStartedAt: new Date('2026-11-12T10:00:00Z'),
+      visitFinishedAt: new Date('2026-11-12T10:05:00Z'),
+    };
+
+    const [saved] = await db
+      .insert(personas)
+      .values({ ...ready(), ...visit })
+      .returning();
+
+    expect(saved).toMatchObject(visit);
+  });
+
+  test('saves a failed visit with its reason', async () => {
+    const visit = {
+      visitStatus: 'failed' as const,
+      visitErrorKind: 'interrupted',
+      visitErrorMessage: 'The server restarted.',
+      visitFinishedAt: new Date(),
+    };
+
+    const [saved] = await db
+      .insert(personas)
+      .values({ ...ready(), ...visit })
+      .returning();
+
+    expect(saved).toMatchObject(visit);
+  });
+
+  // A ready persona as raw SQL values, for the visit checks below.
+  const readyRaw = {
+    status: 'ready',
+    persona: JSON.stringify(document),
+    description: 'You are Test Shopper.',
+  };
+  // Strings, because raw SQL parameters do not take dates.
+  const started = '2026-11-12T10:00:00Z';
+  const finished = '2026-11-12T10:05:00Z';
+
+  test.each([
+    [
+      'an unknown visit status',
+      { ...readyRaw, visitStatus: 'paused' },
+      'personas_visit_status_check',
+    ],
+    [
+      'an unknown visit outcome',
+      {
+        ...readyRaw,
+        visitStatus: 'finished',
+        visitOutcome: 'maybe',
+        visitStartedAt: started,
+        visitFinishedAt: finished,
+      },
+      'personas_visit_outcome_check',
+    ],
+    [
+      'an outcome before the visit finished',
+      { ...readyRaw, visitStatus: 'running', visitOutcome: 'would_buy', visitStartedAt: started },
+      'personas_visit_outcome_check',
+    ],
+    [
+      'a visit by a shopper still being written',
+      { visitStatus: 'queued' },
+      'personas_visit_needs_ready',
+    ],
+    [
+      'a running visit with no start time',
+      { ...readyRaw, visitStatus: 'running' },
+      'personas_visit_started_has_time',
+    ],
+    [
+      'a finished visit with no outcome',
+      { ...readyRaw, visitStatus: 'finished', visitStartedAt: started, visitFinishedAt: finished },
+      'personas_visit_finished_has_outcome',
+    ],
+    [
+      'a finished visit with no finish time',
+      { ...readyRaw, visitStatus: 'finished', visitOutcome: 'not_buying', visitStartedAt: started },
+      'personas_visit_finished_has_outcome',
+    ],
+    [
+      'a failed visit with no reason',
+      { ...readyRaw, visitStatus: 'failed', visitFinishedAt: finished },
+      'personas_visit_failed_has_error',
+    ],
+  ])('rejects %s', async (_, overrides, constraint) => {
+    expect(await violatedConstraint(insertRaw(overrides))).toBe(constraint);
+  });
+
+  test('accepts a queued visit with nothing else set', async () => {
+    await insertRaw({ ...readyRaw, visitStatus: 'queued' });
+
+    expect(await db.select().from(personas)).toHaveLength(1);
   });
 
   test('deletes a scan’s personas with the scan', async () => {

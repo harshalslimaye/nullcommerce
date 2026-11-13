@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { Availability, ResolvedOrigin } from '@nullcommerce/ai';
 import { ScanError } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import type { Persona } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { RunAgents } from '../../src/lib/run';
 import { createScan } from '../../src/services/scans';
 
@@ -64,6 +64,7 @@ describe('createScan().create', () => {
       errorMessage: null,
       failedAt: null,
       shoppers: { total: 0, ready: 0, failed: 0, loading: 0 },
+      visits: { queued: 0, running: 0, finished: 0, failed: 0 },
     });
     expect(scan.createdAt).toBeInstanceOf(Date);
   });
@@ -187,6 +188,36 @@ describe('createScan().list', () => {
 
     expect(shoppers.get(busy.id)).toEqual({ total: 4, ready: 2, failed: 1, loading: 1 });
     expect(shoppers.get(quiet.id)).toEqual({ total: 0, ready: 0, failed: 0, loading: 0 });
+  });
+
+  test("counts each scan's visits by state", async () => {
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
+    const scan = await service.create({ url: 'https://example-watches.in' });
+    const now = new Date();
+    const ready = {
+      scanId: scan.id,
+      status: 'ready' as const,
+      persona: {} as Persona,
+      description: 'A shopper.',
+    };
+    await db.insert(schema.personas).values([
+      ready,
+      { ...ready, visitStatus: 'queued' },
+      { ...ready, visitStatus: 'running', visitStartedAt: now },
+      {
+        ...ready,
+        visitStatus: 'finished',
+        visitOutcome: 'would_buy',
+        visitStartedAt: now,
+        visitFinishedAt: now,
+      },
+      { ...ready, visitStatus: 'failed', visitErrorKind: 'visit_failed', visitFinishedAt: now },
+    ]);
+
+    const [listed] = await service.list();
+
+    expect(listed?.visits).toEqual({ queued: 1, running: 1, finished: 1, failed: 1 });
+    expect(listed?.shoppers).toEqual({ total: 5, ready: 5, failed: 0, loading: 0 });
   });
 });
 

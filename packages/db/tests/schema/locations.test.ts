@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { countries } from '../../src/schema/countries';
 import { locations } from '../../src/schema/locations';
@@ -45,7 +45,7 @@ describe('locations', () => {
     const [saved] = await db.insert(locations).values(location()).returning();
 
     expect(saved).toMatchObject(location());
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('accepts a null region', async () => {

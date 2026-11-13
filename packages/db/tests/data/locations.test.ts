@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { locationsFileSchema } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import data from '../../data/locations.json';
 
 const file = locationsFileSchema.parse(data);

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { createXaiConfig } from '../../src/providers/xai';
 
 test('returns the model and provider options', () => {

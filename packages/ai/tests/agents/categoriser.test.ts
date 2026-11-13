@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import type { CategoriserOutput } from '@nullcommerce/shared';
 import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, test } from 'vitest';
 import { createCategoriserAgent } from '../../src/agents/categoriser';
 import type { FetchedPage, FetchPage } from '../../src/lib/fetch-page';
 import type { Homepage } from '../../src/shared/store-agent-helpers';

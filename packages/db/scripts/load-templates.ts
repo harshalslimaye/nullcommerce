@@ -1,8 +1,9 @@
+import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { createDb } from '../src/client';
 import { type LoadReport, loadTemplates, readLines } from '../src/load-templates';
 
-const usage = 'Usage: bun run db:load-templates <file> [--source <name>] [--dry-run]';
+const usage = 'Usage: pnpm db:load-templates <file> [--source <name>] [--dry-run]';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -21,7 +22,12 @@ const [file] = positionals;
 if (!file || positionals.length > 1) {
   fail(usage);
 }
-if (!(await Bun.file(file).exists())) {
+if (
+  !(await stat(file).then(
+    (info) => info.isFile(),
+    () => false,
+  ))
+) {
   fail(`File not found: ${file}`);
 }
 

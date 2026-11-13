@@ -26,3 +26,19 @@ export const fetchCall = (url: string, id = 'call-1'): ModelStep => ({
   usage,
   warnings: [],
 });
+
+// One model step that calls a tool with the given input.
+export const toolCall = (toolName: string, input: unknown, id = toolName): ModelStep => ({
+  content: [{ type: 'tool-call', toolCallId: id, toolName, input: JSON.stringify(input) }],
+  finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+  usage,
+  warnings: [],
+});
+
+// One model step that only writes text.
+export const say = (text: string): ModelStep => ({
+  content: [{ type: 'text', text }],
+  finishReason: { unified: 'stop', raw: 'stop' },
+  usage,
+  warnings: [],
+});

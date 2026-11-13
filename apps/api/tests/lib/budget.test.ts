@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { incomeLevels } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { budgetFor } from '../../src/lib/budget';
 
 const range = { min: 1000, max: 100_000 };

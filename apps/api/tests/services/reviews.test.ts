@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import type { ReviewFilter, Sentiment } from '@nullcommerce/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createReviews } from '../../src/services/reviews';
 
 type NewReview = typeof schema.reviews.$inferInsert;
@@ -68,7 +68,7 @@ describe('createReviews().list', () => {
     const [row] = await list([sentiment('eq', 'neutral')]);
 
     expect(row).toMatchObject({ text: 'generic neutral', category: null, source: 'test' });
-    expect(row?.id).toBeString();
+    expect(row?.id).toBeTypeOf('string');
   });
 
   test('filters by sentiment with eq and ne', async () => {

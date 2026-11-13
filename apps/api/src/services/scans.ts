@@ -26,23 +26,47 @@ const logBackground = (run: Promise<void>) => {
 // agents read the store in the background and the scan ends ready with its profile, or failed.
 const { personas } = schema;
 
-// What GET /scans and GET /scans/:id return: the scan and a count of its shoppers by state.
-// `loading` shoppers are still being written. All zero until shoppers are created.
+// What GET /scans and GET /scans/:id return: the scan, a count of its shoppers by state, and a count
+// of their visits by state. `loading` shoppers are still being written. All zero until shoppers are
+// created, and visits all zero until they are started.
+type Counts = {
+  scan: typeof schema.scans.$inferSelect;
+  total: number;
+  ready: number;
+  failed: number;
+  queued: number;
+  running: number;
+  finished: number;
+  visitsFailed: number;
+};
+
 const toScanWithShoppers = ({
   scan,
   total,
   ready,
   failed,
-}: {
-  scan: typeof schema.scans.$inferSelect;
-  total: number;
-  ready: number;
-  failed: number;
-}) => ({ ...scan, shoppers: { total, ready, failed, loading: total - ready - failed } });
+  queued,
+  running,
+  finished,
+  visitsFailed,
+}: Counts) => ({
+  ...scan,
+  shoppers: { total, ready, failed, loading: total - ready - failed },
+  visits: { queued, running, finished, failed: visitsFailed },
+});
 
 // A new scan has no shoppers yet.
 const withNoShoppers = (scan: typeof schema.scans.$inferSelect) =>
-  toScanWithShoppers({ scan, total: 0, ready: 0, failed: 0 });
+  toScanWithShoppers({
+    scan,
+    total: 0,
+    ready: 0,
+    failed: 0,
+    queued: 0,
+    running: 0,
+    finished: 0,
+    visitsFailed: 0,
+  });
 
 export function createScan(
   db: Db,
@@ -107,6 +131,10 @@ export function createScan(
         total: sql<number>`count(${personas.id})::int`,
         ready: sql<number>`count(${personas.id}) filter (where ${personas.status} = 'ready')::int`,
         failed: sql<number>`count(${personas.id}) filter (where ${personas.status} = 'failed')::int`,
+        queued: sql<number>`count(${personas.id}) filter (where ${personas.visitStatus} = 'queued')::int`,
+        running: sql<number>`count(${personas.id}) filter (where ${personas.visitStatus} = 'running')::int`,
+        finished: sql<number>`count(${personas.id}) filter (where ${personas.visitStatus} = 'finished')::int`,
+        visitsFailed: sql<number>`count(${personas.id}) filter (where ${personas.visitStatus} = 'failed')::int`,
       })
       .from(schema.scans)
       .leftJoin(personas, eq(personas.scanId, schema.scans.id))

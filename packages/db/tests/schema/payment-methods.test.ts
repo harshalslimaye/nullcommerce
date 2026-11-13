@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { countries } from '../../src/schema/countries';
 import { paymentMethods } from '../../src/schema/payment-methods';
@@ -50,7 +50,7 @@ describe('payment_methods', () => {
     const [saved] = await db.insert(paymentMethods).values(method()).returning();
 
     expect(saved).toMatchObject(method());
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('rejects a method listed twice in one country', async () => {

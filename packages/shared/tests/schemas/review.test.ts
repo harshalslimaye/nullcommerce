@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { type Review, reviewSchema } from '../../src/schemas/review';
 
 const validReview: Review = {

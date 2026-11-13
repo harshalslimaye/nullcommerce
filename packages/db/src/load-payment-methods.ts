@@ -4,6 +4,7 @@ import {
   paymentMethodsFileSchema,
 } from '@nullcommerce/shared';
 import { sql } from 'drizzle-orm';
+import { v5 as uuidv5 } from 'uuid';
 import type { Db } from './client';
 import { countries } from './schema/countries';
 import { paymentMethods } from './schema/payment-methods';
@@ -13,9 +14,8 @@ const idNamespace = '2b7e4f0a-3c1d-4e6b-9a8f-7d5c3b1e0f24';
 
 // The ids are derived from what a row is, so loading the file again gives every row the same id for
 // anything that later refers to it.
-export const countryId = (iso: string) => Bun.randomUUIDv5(`country:${iso}`, idNamespace);
-export const paymentMethodId = (iso: string, code: string) =>
-  Bun.randomUUIDv5(`${iso}:${code}`, idNamespace);
+export const countryId = (iso: string) => uuidv5(`country:${iso}`, idNamespace);
+export const paymentMethodId = (iso: string, code: string) => uuidv5(`${iso}:${code}`, idNamespace);
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
 

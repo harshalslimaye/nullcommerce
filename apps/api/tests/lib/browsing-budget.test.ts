@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { browsingBudgets, browsingTiers } from '@nullcommerce/shared';
+import { describe, expect, test } from 'vitest';
 import { pickBrowsingBudget } from '../../src/lib/browsing-budget';
 
 describe('pickBrowsingBudget', () => {

@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { templates } from '../../src/schema/templates';
 import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db';
@@ -49,7 +49,7 @@ describe('templates', () => {
     const [saved] = await db.insert(templates).values(template).returning();
 
     expect(saved).toMatchObject(template);
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('defaults children to 0', async () => {

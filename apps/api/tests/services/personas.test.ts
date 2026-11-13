@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { setTimeout } from 'node:timers/promises';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import {
@@ -9,6 +9,7 @@ import {
   type StoreProfile,
 } from '@nullcommerce/shared';
 import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createLocations } from '../../src/services/locations';
 import { createPaymentMethods } from '../../src/services/payment-methods';
 import {
@@ -147,7 +148,7 @@ describe('createPersonas().create', () => {
         persona: null,
         description: null,
       });
-      expect(persona.templateId).toBeString();
+      expect(persona.templateId).toBeTypeOf('string');
     }
     await settled();
   });
@@ -279,7 +280,7 @@ describe('createPersonas().create', () => {
       writePersona: async (input) => {
         running += 1;
         most = Math.max(most, running);
-        await Bun.sleep(5);
+        await setTimeout(5);
         running -= 1;
         return written(input.reviews.length);
       },

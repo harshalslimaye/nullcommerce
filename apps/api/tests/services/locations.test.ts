@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import { type LocationFilter, maxTop } from '@nullcommerce/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createLocations } from '../../src/services/locations';
 
 let db: Db;

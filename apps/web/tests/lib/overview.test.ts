@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import type { Scan } from '../../src/lib/api';
 import {
   countryName,
@@ -37,6 +37,7 @@ const scan = (overrides: Partial<Scan> = {}): Scan => ({
   failedAt: null,
   createdAt: new Date(2026, 10, 12, 10, 40).toISOString(),
   shoppers: counts(0, 0, 0),
+  visits: { queued: 0, running: 0, finished: 0, failed: 0 },
   ...overrides,
 });
 
@@ -71,6 +72,15 @@ describe('overviewState', () => {
   test('follows the shoppers once some exist', () => {
     expect(overviewState(scan({ shoppers: counts(10, 4, 0) }))).toBe('creating');
     expect(overviewState(scan({ shoppers: counts(10, 9, 1) }))).toBe('created');
+  });
+
+  test('follows the visits once shoppers are sent', () => {
+    const sent = (queued: number, running: number, finished: number, failed: number) =>
+      scan({ shoppers: counts(10, 10, 0), visits: { queued, running, finished, failed } });
+
+    expect(overviewState(sent(4, 2, 3, 1))).toBe('visiting');
+    expect(overviewState(sent(0, 1, 9, 0))).toBe('visiting');
+    expect(overviewState(sent(0, 0, 9, 1))).toBe('visited');
   });
 });
 

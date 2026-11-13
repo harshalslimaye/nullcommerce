@@ -1,11 +1,13 @@
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
 import type { LocationService } from '../../src/services/locations';
+import type { MessagesService } from '../../src/services/messages';
 import type { PaymentMethodService } from '../../src/services/payment-methods';
 import type { PersonaService } from '../../src/services/personas';
 import type { ReviewService } from '../../src/services/reviews';
 import type { ScanService } from '../../src/services/scans';
 import type { TemplateService } from '../../src/services/templates';
+import type { VisitService } from '../../src/services/visits';
 
 // A service that echoes the request back as a saved scan, so route tests need no database.
 export const stubScanId = '00000000-0000-0000-0000-000000000000';
@@ -24,6 +26,7 @@ const stubScan = (request: CreateScanRequest) => ({
   failedAt: null,
   createdAt: new Date('2026-11-12T10:00:00Z'),
   shoppers: { total: 0, ready: 0, failed: 0, loading: 0 },
+  visits: { queued: 0, running: 0, finished: 0, failed: 0 },
 });
 
 export const stubScanService: ScanService = {
@@ -103,13 +106,36 @@ export const stubPersonaService: PersonaService = {
   },
 };
 
+// A service with no messages or screenshots, so route tests need no database.
+export const stubMessagesService: MessagesService = {
+  async listForPersona() {
+    return null;
+  },
+
+  async screenshotFile() {
+    return null;
+  },
+};
+
+// A service that queues nothing for the stub scan and finds no other scan, so route tests need no
+// database.
+export const stubVisitService: VisitService = {
+  async start(scanId: string) {
+    return scanId === stubScanId
+      ? { ok: true as const, queued: 0 }
+      : { ok: false as const, error: 'not_found' as const };
+  },
+};
+
 export const stubServices = {
   locations: stubLocationService,
+  messages: stubMessagesService,
   paymentMethods: stubPaymentMethodService,
   personas: stubPersonaService,
   reviews: stubReviewService,
   scans: stubScanService,
   templates: stubTemplateService,
+  visits: stubVisitService,
 };
 
 export const stubApp = () => createApp(stubServices);

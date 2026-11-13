@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
 import { reviews } from '../../src/schema/reviews';
 import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db';
@@ -42,7 +42,7 @@ describe('reviews', () => {
     const [saved] = await db.insert(reviews).values(review).returning();
 
     expect(saved).toMatchObject(review);
-    expect(saved?.id).toBeString();
+    expect(saved?.id).toBeTypeOf('string');
   });
 
   test('allows a null category', async () => {
