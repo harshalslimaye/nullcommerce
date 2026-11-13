@@ -14,9 +14,10 @@ const { messages, personas, scans, screenshots } = schema;
 const origin = 'https://coins.example';
 
 const profile: StoreProfile = {
-  version: 1,
+  version: 2,
   market: { country: 'IN', language: 'en-IN', currency: 'INR' },
   categories: [{ name: 'Coins', role: 'core', priceRange: { min: 1000, max: 10_000 } }],
+  audience: null,
 };
 
 const facts: PersonaFacts = {

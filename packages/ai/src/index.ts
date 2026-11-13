@@ -1,3 +1,4 @@
+export * from './agents/audience';
 export * from './agents/categoriser';
 export * from './agents/identity';
 export * from './agents/market';

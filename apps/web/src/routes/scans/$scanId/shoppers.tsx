@@ -13,6 +13,7 @@ import {
 import { Markdown } from '../../../components/markdown';
 import { StatusDot } from '../../../components/status-badge';
 import { CreateShoppersError, createShoppers, type Scan, type Shopper } from '../../../lib/api';
+import { drawnFromText } from '../../../lib/audience';
 import { firstName, visitLine } from '../../../lib/messages';
 import { createErrorReason } from '../../../lib/overview';
 import { paymentMethodsQuery, scanQuery, shoppersQuery } from '../../../lib/queries';
@@ -203,6 +204,11 @@ function Summary({
             ? 'The rest are being created. This page updates as each one is ready.'
             : 'Each one looks for something we saw your store sell, with a budget based on its prices.'}
         </p>
+        {scan.shopperAudience && (
+          <p className="m-0 text-pretty text-sm text-stone">
+            {drawnFromText(scan.shopperAudience, scan.profile?.audience ?? null)}
+          </p>
+        )}
       </div>
 
       {ready.length > 0 && (

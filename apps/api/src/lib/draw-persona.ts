@@ -6,6 +6,7 @@ import type { schema } from '@nullcommerce/db';
 import {
   type DeviceType,
   deviceTypes,
+  type IncomeLevel,
   neededWithinDays,
   type PersonaFacts,
   type StoreProfile,
@@ -35,6 +36,9 @@ export type DrawFactsInput = {
   locations: readonly { city: string; region: string | null; postalCode: string }[];
   paymentMethods: readonly { code: string }[];
   deviceType: DeviceType;
+  // The income levels the scan's shoppers were drawn from. Each category's price range is split into
+  // one budget band per level (see `budgetFor`).
+  incomeLevels: readonly IncomeLevel[];
 };
 
 // The categories a shopper can be sent to: a budget needs a price range above zero.
@@ -92,7 +96,16 @@ export function drawDeviceTypes(
 // Each postal code is equally likely, so a city with more codes is more likely. `position` on a
 // payment method is never a weight.
 export function drawFacts(input: DrawFactsInput, faker: Faker): PersonaFacts {
-  const { template, country, currency, categories, locations, paymentMethods, deviceType } = input;
+  const {
+    template,
+    country,
+    currency,
+    categories,
+    locations,
+    paymentMethods,
+    deviceType,
+    incomeLevels,
+  } = input;
   const random = fakerRandom(faker);
 
   const location = pickOne(locations, random);
@@ -123,7 +136,7 @@ export function drawFacts(input: DrawFactsInput, faker: Faker): PersonaFacts {
     },
     mission: {
       product_interest: category.name,
-      budget: budgetFor(category.priceRange, template.incomeLevel, currency),
+      budget: budgetFor(category.priceRange, template.incomeLevel, currency, incomeLevels),
       needed_within_days: pickOne(neededWithinDays, random),
       must_confirm: pickMustConfirm(mustConfirmCount, random),
     },

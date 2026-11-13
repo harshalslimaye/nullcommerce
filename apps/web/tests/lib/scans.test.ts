@@ -23,6 +23,7 @@ const scan = (overrides: Partial<Scan>): Scan => ({
   status: 'loading',
   profile: null,
   profiledAt: null,
+  shopperAudience: null,
   errorKind: null,
   errorMessage: null,
   failedAt: null,
@@ -33,12 +34,13 @@ const scan = (overrides: Partial<Scan>): Scan => ({
 });
 
 const profile = (country: string | null): NonNullable<Scan['profile']> => ({
-  version: 1,
+  version: 2,
   market: { country, language: 'en-IN', currency: 'INR' },
   categories: [
     { name: 'Attars', role: 'core', priceRange: { min: 450, max: 3200 } },
     { name: 'Bakhoor', role: 'secondary', priceRange: null },
   ],
+  audience: null,
 });
 
 const ready = (overrides: Partial<Scan> = {}) =>

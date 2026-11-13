@@ -250,6 +250,30 @@ describe('createScan().get', () => {
     });
   });
 
+  test('returns a profile saved as an older version as the current one', async () => {
+    const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
+    const [old] = await db
+      .insert(schema.scans)
+      .values({
+        canonicalUrl: 'https://example-watches.in',
+        status: 'ready',
+        profile: {
+          version: 1,
+          market: { country: 'IN', language: 'en-IN', currency: 'INR' },
+          categories: [{ name: 'Watches', role: 'core', priceRange: { min: 1200, max: 18000 } }],
+        },
+        profiledAt: new Date(),
+      })
+      .returning();
+
+    expect((await service.get(old?.id ?? ''))?.profile).toEqual({
+      version: 2,
+      market: { country: 'IN', language: 'en-IN', currency: 'INR' },
+      categories: [{ name: 'Watches', role: 'core', priceRange: { min: 1200, max: 18000 } }],
+      audience: null,
+    });
+  });
+
   test('returns null when no scan has that id', async () => {
     const service = createScan(db, { resolve: stay, runAgents: idle, check: allow });
 
@@ -288,7 +312,7 @@ describe('createScan().create reading the store in the background', () => {
     },
   ];
 
-  const results = { identity, market: india, categories };
+  const results = { identity, market: india, categories, audience: null };
 
   // A service whose background runs are collected, so a test can wait for them to finish.
   const setup = (runAgents: RunAgents) => {
@@ -341,9 +365,10 @@ describe('createScan().create reading the store in the background', () => {
       name: 'Example Watches',
       description: 'Sells watches for shoppers in India.',
       profile: {
-        version: 1,
+        version: 2,
         market: india,
         categories: [{ name: 'Watches', role: 'core', priceRange: { min: 45_000, max: 45_000 } }],
+        audience: null,
       },
     });
     expect(saved?.profiledAt).toBeInstanceOf(Date);
@@ -418,7 +443,7 @@ describe('createScan().create reading the store in the background', () => {
       check: blocked,
       runAgents: async () => {
         ran = true;
-        return { identity, market: india, categories };
+        return { identity, market: india, categories, audience: null };
       },
     }).create({ url: 'https://example-watches.in' });
 

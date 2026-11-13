@@ -7,9 +7,12 @@ import type { AgentResults } from './run';
 // range. The copied price text and pages were evidence for the agents' work, not part of the
 // profile. Throws when the result breaks the schema (e.g. no categories, or prices without a
 // currency); the scan then fails.
-export const buildProfile = ({ market, categories }: AgentResults): StoreProfile =>
+export const buildProfile = ({ market, categories, audience }: AgentResults): StoreProfile =>
   storeProfileSchema.parse({
-    version: 1,
+    version: 2,
     market,
     categories: categories.map(({ name, role, priceRange }) => ({ name, role, priceRange })),
+    // The Audience agent's suggestion, which the merchant confirms or changes before shoppers are
+    // created. Null when there was none.
+    audience,
   });

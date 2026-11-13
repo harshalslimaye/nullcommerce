@@ -1,10 +1,14 @@
 import type { PersonaWriterAgent } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
 import {
+  type Audience,
+  type AudienceFilters,
   type CreatePersonasRequest,
   type DeviceType,
+  incomeLevels,
   locationCountries,
   readPersona,
+  readProfile,
   type Sentiment,
   sentiments,
 } from '@nullcommerce/shared';
@@ -89,6 +93,15 @@ const asCurrentVersion = (row: typeof personas.$inferSelect) => ({
   persona: row.persona ? readPersona(row.persona) : null,
 });
 
+// The filters of a suggested audience, without its reason and pages.
+const audienceFilters = ({ age, gender, incomeLevels: levels }: Audience): AudienceFilters => ({
+  age,
+  gender,
+  incomeLevels: levels,
+});
+
+const noFilters: AudienceFilters = { age: null, gender: null, incomeLevels: null };
+
 export function createPersonas(
   db: Db,
   {
@@ -153,7 +166,10 @@ export function createPersonas(
     //
     // A scan gets its shoppers only once. A later request writes its failed shoppers again and ignores
     // `count`, and does nothing when none failed. A shopper still loading is left alone.
-    async create(scanId: string, { country: requested, count }: CreatePersonasRequest) {
+    async create(
+      scanId: string,
+      { country: requested, count, audience: requestedAudience }: CreatePersonasRequest,
+    ) {
       const started = await db.transaction(async (tx) => {
         const fail = (error: CreatePersonasError) => ({ ok: false as const, error });
 
@@ -173,7 +189,7 @@ export function createPersonas(
         }
         if (!writePersona) return fail('model_unavailable');
 
-        const { market, categories: allCategories } = scan.profile;
+        const { market, categories: allCategories, audience } = readProfile(scan.profile);
         // Every shopper of a scan has one country, so a retry follows those already finished.
         const finished = existing.flatMap(({ persona }) => (persona ? [persona] : []));
         const country = finished[0]?.identity.country ?? requested ?? market.country;
@@ -184,15 +200,33 @@ export function createPersonas(
         if (categories.length === 0 || !market.currency) return fail('no_priced_categories');
 
         const wanted = isRetry ? failed.length : count;
-        const [picked, locationRows, methods] = await Promise.all([
+        // The merchant's audience, else the one the scan suggested, else no filter. A retry draws
+        // nothing new: it rewrites each failed shopper from its own template, with the audience saved
+        // when the shoppers were first created.
+        const [drawn, locationRows, methods] = await Promise.all([
           isRetry
-            ? templates.byIds(failed.flatMap(({ templateId }) => templateId ?? []))
-            : templates.pick({ count, seed: scanId }),
+            ? templates
+                .byIds(failed.flatMap(({ templateId }) => templateId ?? []))
+                .then((rows) => ({ templates: rows, shopperAudience: scan.shopperAudience }))
+            : templates
+                .pick({
+                  count,
+                  seed: scanId,
+                  audience: requestedAudience ?? (audience ? audienceFilters(audience) : null),
+                })
+                .then(({ templates: rows, audience: used, widened }) => ({
+                  templates: rows,
+                  shopperAudience: { ...(used ?? noFilters), widened },
+                })),
           locations.forCountry(country),
           paymentMethods.forCountry(country),
         ]);
+        const { templates: picked, shopperAudience } = drawn;
         if (picked.length < wanted || locationRows.length === 0 || methods.methods.length === 0) {
           return fail('data_unavailable');
+        }
+        if (!isRetry) {
+          await tx.update(scans).set({ shopperAudience }).where(eq(scans.id, scanId));
         }
 
         const saved = isRetry
@@ -236,6 +270,9 @@ export function createPersonas(
               categories,
               locations: locationRows,
               paymentMethods: methods.methods,
+              // Budgets are split over the income levels the shoppers were drawn from. A scan whose
+              // shoppers were created before audiences existed has none saved: every level.
+              incomeLevels: shopperAudience?.incomeLevels ?? incomeLevels,
             },
           },
         };

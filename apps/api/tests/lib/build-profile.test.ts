@@ -24,18 +24,32 @@ const results: AgentResults = {
       priceRange: null,
     },
   ],
+  audience: null,
 };
 
 describe('buildProfile', () => {
   test('keeps the market and each category name, role and price range', () => {
     expect(buildProfile(results)).toEqual({
-      version: 1,
+      version: 2,
       market: { country: 'IN', language: 'en-IN', currency: 'INR' },
       categories: [
         { name: 'Watches', role: 'core', priceRange: { min: 27_000, max: 175_000 } },
         { name: 'Watch straps', role: 'secondary', priceRange: null },
       ],
+      audience: null,
     });
+  });
+
+  test('keeps the suggested audience', () => {
+    const audience = {
+      age: null,
+      gender: null,
+      incomeLevels: ['middle', 'upper_middle', 'high'] as ('middle' | 'upper_middle' | 'high')[],
+      reason: 'Watches start at ₹27,000.',
+      pages: ['https://jaipur.watch/collections/all-watches'],
+    };
+
+    expect(buildProfile({ ...results, audience }).audience).toEqual(audience);
   });
 
   test('throws when there are no categories', () => {

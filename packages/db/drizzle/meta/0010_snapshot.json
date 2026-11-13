@@ -1,0 +1,1084 @@
+{
+  "id": "38fc4b0c-2832-472a-81f0-9b213fbbb416",
+  "prevId": "617a833b-2a29-4c65-8164-56364c968b11",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.countries": {
+      "name": "countries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iso": {
+          "name": "iso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_methods_basis": {
+          "name": "payment_methods_basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "countries_iso_key": {
+          "name": "countries_iso_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "iso"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "countries_iso_check": {
+          "name": "countries_iso_check",
+          "value": "\"countries\".\"iso\" ~ '^[A-Z]{2}$'"
+        },
+        "countries_name_check": {
+          "name": "countries_name_check",
+          "value": "length(trim(\"countries\".\"name\")) > 0"
+        },
+        "countries_payment_methods_basis_check": {
+          "name": "countries_payment_methods_basis_check",
+          "value": "\"countries\".\"payment_methods_basis\" in ('specific', 'generic_fallback', 'none')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.locations": {
+      "name": "locations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "country_id": {
+          "name": "country_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "postal_code": {
+          "name": "postal_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "locations_country_id_countries_id_fk": {
+          "name": "locations_country_id_countries_id_fk",
+          "tableFrom": "locations",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "country_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "locations_country_postal_code_key": {
+          "name": "locations_country_postal_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "country_id",
+            "postal_code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "locations_city_check": {
+          "name": "locations_city_check",
+          "value": "length(trim(\"locations\".\"city\")) > 0"
+        },
+        "locations_region_check": {
+          "name": "locations_region_check",
+          "value": "\"locations\".\"region\" is null or length(trim(\"locations\".\"region\")) > 0"
+        },
+        "locations_postal_code_check": {
+          "name": "locations_postal_code_check",
+          "value": "length(trim(\"locations\".\"postal_code\")) > 0"
+        },
+        "locations_source_check": {
+          "name": "locations_source_check",
+          "value": "length(trim(\"locations\".\"source\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.messages": {
+      "name": "messages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "scan_id": {
+          "name": "scan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "persona_id": {
+          "name": "persona_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data": {
+          "name": "data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "messages_persona_id_id_idx": {
+          "name": "messages_persona_id_id_idx",
+          "columns": [
+            {
+              "expression": "persona_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "messages_scan_id_type_idx": {
+          "name": "messages_scan_id_type_idx",
+          "columns": [
+            {
+              "expression": "scan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "messages_scan_id_scans_id_fk": {
+          "name": "messages_scan_id_scans_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "scans",
+          "columnsFrom": [
+            "scan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "messages_persona_scan_fkey": {
+          "name": "messages_persona_scan_fkey",
+          "tableFrom": "messages",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "persona_id",
+            "scan_id"
+          ],
+          "columnsTo": [
+            "id",
+            "scan_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "messages_role_check": {
+          "name": "messages_role_check",
+          "value": "\"messages\".\"role\" in ('persona', 'system')"
+        },
+        "messages_type_check": {
+          "name": "messages_type_check",
+          "value": "\"messages\".\"type\" in ('info', 'action', 'content_issue', 'ux_issue', 'decision', 'error')"
+        },
+        "messages_text_check": {
+          "name": "messages_text_check",
+          "value": "length(trim(\"messages\".\"text\")) > 0"
+        },
+        "messages_data_check": {
+          "name": "messages_data_check",
+          "value": "\"messages\".\"data\" is null or jsonb_typeof(\"messages\".\"data\") = 'object'"
+        },
+        "messages_error_from_system": {
+          "name": "messages_error_from_system",
+          "value": "\"messages\".\"type\" <> 'error' or \"messages\".\"role\" = 'system'"
+        },
+        "messages_evidence_has_url": {
+          "name": "messages_evidence_has_url",
+          "value": "\"messages\".\"type\" not in ('content_issue', 'ux_issue', 'decision') or \"messages\".\"url\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payment_methods": {
+      "name": "payment_methods",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "country_id": {
+          "name": "country_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "branded": {
+          "name": "branded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_methods_country_id_countries_id_fk": {
+          "name": "payment_methods_country_id_countries_id_fk",
+          "tableFrom": "payment_methods",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "country_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_methods_country_code_key": {
+          "name": "payment_methods_country_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "country_id",
+            "code"
+          ]
+        },
+        "payment_methods_country_position_key": {
+          "name": "payment_methods_country_position_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "country_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "payment_methods_code_check": {
+          "name": "payment_methods_code_check",
+          "value": "\"payment_methods\".\"code\" ~ '^[a-z0-9]+(_[a-z0-9]+)*$'"
+        },
+        "payment_methods_type_check": {
+          "name": "payment_methods_type_check",
+          "value": "\"payment_methods\".\"type\" in ('card', 'realtime_bank', 'wallet', 'bank_transfer', 'net_banking', 'cash_on_delivery', 'bnpl', 'cash_voucher', 'invoice', 'bank_debit')"
+        },
+        "payment_methods_label_check": {
+          "name": "payment_methods_label_check",
+          "value": "length(trim(\"payment_methods\".\"label\")) > 0"
+        },
+        "payment_methods_position_check": {
+          "name": "payment_methods_position_check",
+          "value": "\"payment_methods\".\"position\" >= 1"
+        },
+        "payment_methods_source_check": {
+          "name": "payment_methods_source_check",
+          "value": "length(trim(\"payment_methods\".\"source\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.personas": {
+      "name": "personas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "scan_id": {
+          "name": "scan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'loading'"
+        },
+        "persona": {
+          "name": "persona",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_kind": {
+          "name": "error_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_status": {
+          "name": "visit_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_outcome": {
+          "name": "visit_outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_error_kind": {
+          "name": "visit_error_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_error_message": {
+          "name": "visit_error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_started_at": {
+          "name": "visit_started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_finished_at": {
+          "name": "visit_finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "personas_scan_id_scans_id_fk": {
+          "name": "personas_scan_id_scans_id_fk",
+          "tableFrom": "personas",
+          "tableTo": "scans",
+          "columnsFrom": [
+            "scan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "personas_template_id_templates_id_fk": {
+          "name": "personas_template_id_templates_id_fk",
+          "tableFrom": "personas",
+          "tableTo": "templates",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "personas_scan_template_key": {
+          "name": "personas_scan_template_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "scan_id",
+            "template_id"
+          ]
+        },
+        "personas_id_scan_key": {
+          "name": "personas_id_scan_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "scan_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "personas_status_check": {
+          "name": "personas_status_check",
+          "value": "\"personas\".\"status\" in ('loading', 'ready', 'failed')"
+        },
+        "personas_persona_check": {
+          "name": "personas_persona_check",
+          "value": "\"personas\".\"persona\" is null or jsonb_typeof(\"personas\".\"persona\") = 'object'"
+        },
+        "personas_description_check": {
+          "name": "personas_description_check",
+          "value": "\"personas\".\"description\" is null or length(trim(\"personas\".\"description\")) > 0"
+        },
+        "personas_ready_has_persona": {
+          "name": "personas_ready_has_persona",
+          "value": "\"personas\".\"status\" <> 'ready' or (\"personas\".\"persona\" is not null and \"personas\".\"description\" is not null)"
+        },
+        "personas_failed_has_error": {
+          "name": "personas_failed_has_error",
+          "value": "\"personas\".\"status\" <> 'failed' or (\"personas\".\"error_kind\" is not null and \"personas\".\"failed_at\" is not null)"
+        },
+        "personas_visit_status_check": {
+          "name": "personas_visit_status_check",
+          "value": "\"personas\".\"visit_status\" is null or \"personas\".\"visit_status\" in ('queued', 'running', 'finished', 'failed')"
+        },
+        "personas_visit_outcome_check": {
+          "name": "personas_visit_outcome_check",
+          "value": "\"personas\".\"visit_outcome\" is null or (\"personas\".\"visit_status\" = 'finished' and \"personas\".\"visit_outcome\" in ('would_buy', 'not_buying', 'ran_out_of_time', 'stopped'))"
+        },
+        "personas_visit_needs_ready": {
+          "name": "personas_visit_needs_ready",
+          "value": "\"personas\".\"visit_status\" is null or \"personas\".\"status\" = 'ready'"
+        },
+        "personas_visit_started_has_time": {
+          "name": "personas_visit_started_has_time",
+          "value": "\"personas\".\"visit_status\" not in ('running', 'finished') or \"personas\".\"visit_started_at\" is not null"
+        },
+        "personas_visit_finished_has_outcome": {
+          "name": "personas_visit_finished_has_outcome",
+          "value": "\"personas\".\"visit_status\" <> 'finished' or (\"personas\".\"visit_outcome\" is not null and \"personas\".\"visit_finished_at\" is not null)"
+        },
+        "personas_visit_failed_has_error": {
+          "name": "personas_visit_failed_has_error",
+          "value": "\"personas\".\"visit_status\" <> 'failed' or (\"personas\".\"visit_error_kind\" is not null and \"personas\".\"visit_finished_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reviews": {
+      "name": "reviews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sentiment": {
+          "name": "sentiment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reviews_sentiment_category_idx": {
+          "name": "reviews_sentiment_category_idx",
+          "columns": [
+            {
+              "expression": "sentiment",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reviews_text_check": {
+          "name": "reviews_text_check",
+          "value": "length(trim(\"reviews\".\"text\")) > 0 and length(\"reviews\".\"text\") <= 2000"
+        },
+        "reviews_category_check": {
+          "name": "reviews_category_check",
+          "value": "\"reviews\".\"category\" is null or \"reviews\".\"category\" ~ '^[a-z]+(_[a-z]+)*$'"
+        },
+        "reviews_sentiment_check": {
+          "name": "reviews_sentiment_check",
+          "value": "\"reviews\".\"sentiment\" in ('negative', 'neutral', 'positive')"
+        },
+        "reviews_source_check": {
+          "name": "reviews_source_check",
+          "value": "length(trim(\"reviews\".\"source\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.scans": {
+      "name": "scans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "canonical_url": {
+          "name": "canonical_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'loading'"
+        },
+        "profile": {
+          "name": "profile",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shopper_audience": {
+          "name": "shopper_audience",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profiled_at": {
+          "name": "profiled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_kind": {
+          "name": "error_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "scans_user_id_idx": {
+          "name": "scans_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "scans_canonical_url_idx": {
+          "name": "scans_canonical_url_idx",
+          "columns": [
+            {
+              "expression": "canonical_url",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "scans_created_at_idx": {
+          "name": "scans_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "scans_status_check": {
+          "name": "scans_status_check",
+          "value": "\"scans\".\"status\" in ('loading', 'ready', 'failed')"
+        },
+        "scans_ready_has_profile": {
+          "name": "scans_ready_has_profile",
+          "value": "\"scans\".\"status\" <> 'ready' or \"scans\".\"profile\" is not null"
+        },
+        "scans_failed_has_error": {
+          "name": "scans_failed_has_error",
+          "value": "\"scans\".\"status\" <> 'failed' or (\"scans\".\"error_kind\" is not null and \"scans\".\"failed_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.screenshots": {
+      "name": "screenshots",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caption": {
+          "name": "caption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "screenshots_message_id_idx": {
+          "name": "screenshots_message_id_idx",
+          "columns": [
+            {
+              "expression": "message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "screenshots_message_id_messages_id_fk": {
+          "name": "screenshots_message_id_messages_id_fk",
+          "tableFrom": "screenshots",
+          "tableTo": "messages",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "screenshots_filename_key": {
+          "name": "screenshots_filename_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "filename"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "screenshots_filename_check": {
+          "name": "screenshots_filename_check",
+          "value": "length(trim(\"screenshots\".\"filename\")) > 0"
+        },
+        "screenshots_caption_check": {
+          "name": "screenshots_caption_check",
+          "value": "\"screenshots\".\"caption\" is null or length(trim(\"screenshots\".\"caption\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.templates": {
+      "name": "templates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "age": {
+          "name": "age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gender": {
+          "name": "gender",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occupation": {
+          "name": "occupation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "marital_status": {
+          "name": "marital_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "children": {
+          "name": "children",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "income_level": {
+          "name": "income_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "templates_age_id_idx": {
+          "name": "templates_age_id_idx",
+          "columns": [
+            {
+              "expression": "age",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "templates_age_check": {
+          "name": "templates_age_check",
+          "value": "\"templates\".\"age\" >= 18"
+        },
+        "templates_children_check": {
+          "name": "templates_children_check",
+          "value": "\"templates\".\"children\" >= 0"
+        },
+        "templates_gender_check": {
+          "name": "templates_gender_check",
+          "value": "\"templates\".\"gender\" in ('female', 'male')"
+        },
+        "templates_marital_status_check": {
+          "name": "templates_marital_status_check",
+          "value": "\"templates\".\"marital_status\" in ('married', 'separated', 'divorced', 'widowed', 'never_married')"
+        },
+        "templates_income_level_check": {
+          "name": "templates_income_level_check",
+          "value": "\"templates\".\"income_level\" in ('low', 'lower_middle', 'middle', 'upper_middle', 'high')"
+        },
+        "templates_source_check": {
+          "name": "templates_source_check",
+          "value": "length(trim(\"templates\".\"source\")) > 0"
+        },
+        "templates_occupation_check": {
+          "name": "templates_occupation_check",
+          "value": "\"templates\".\"occupation\" is null or (length(trim(\"templates\".\"occupation\")) > 0 and \"templates\".\"occupation\" <> 'none')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
