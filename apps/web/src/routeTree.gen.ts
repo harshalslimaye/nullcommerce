@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ScansIndexRouteImport } from './routes/scans/index'
 import { Route as ScansScanIdIndexRouteImport } from './routes/scans/$scanId/index'
 import { Route as ScansScanIdShoppersRouteImport } from './routes/scans/$scanId/shoppers'
+import { Route as ScansScanIdShoppersShopperIdRouteImport } from './routes/scans/$scanId/shoppers_.$shopperId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,26 @@ const ScansScanIdShoppersRoute = ScansScanIdShoppersRouteImport.update({
   path: '/scans/$scanId/shoppers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScansScanIdShoppersShopperIdRoute =
+  ScansScanIdShoppersShopperIdRouteImport.update({
+    id: '/scans/$scanId/shoppers_/$shopperId',
+    path: '/scans/$scanId/shoppers/$shopperId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/scans/': typeof ScansIndexRoute
   '/scans/$scanId/shoppers': typeof ScansScanIdShoppersRoute
   '/scans/$scanId/': typeof ScansScanIdIndexRoute
+  '/scans/$scanId/shoppers/$shopperId': typeof ScansScanIdShoppersShopperIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/scans': typeof ScansIndexRoute
   '/scans/$scanId/shoppers': typeof ScansScanIdShoppersRoute
   '/scans/$scanId': typeof ScansScanIdIndexRoute
+  '/scans/$scanId/shoppers/$shopperId': typeof ScansScanIdShoppersShopperIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,14 +62,30 @@ export interface FileRoutesById {
   '/scans/': typeof ScansIndexRoute
   '/scans/$scanId/shoppers': typeof ScansScanIdShoppersRoute
   '/scans/$scanId/': typeof ScansScanIdIndexRoute
+  '/scans/$scanId/shoppers_/$shopperId': typeof ScansScanIdShoppersShopperIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/scans/' | '/scans/$scanId/shoppers' | '/scans/$scanId/'
+  fullPaths:
+    | '/'
+    | '/scans/'
+    | '/scans/$scanId/shoppers'
+    | '/scans/$scanId/'
+    | '/scans/$scanId/shoppers/$shopperId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/scans' | '/scans/$scanId/shoppers' | '/scans/$scanId'
+  to:
+    | '/'
+    | '/scans'
+    | '/scans/$scanId/shoppers'
+    | '/scans/$scanId'
+    | '/scans/$scanId/shoppers/$shopperId'
   id:
-    '__root__' | '/' | '/scans/' | '/scans/$scanId/shoppers' | '/scans/$scanId/'
+    | '__root__'
+    | '/'
+    | '/scans/'
+    | '/scans/$scanId/shoppers'
+    | '/scans/$scanId/'
+    | '/scans/$scanId/shoppers_/$shopperId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -68,6 +93,7 @@ export interface RootRouteChildren {
   ScansIndexRoute: typeof ScansIndexRoute
   ScansScanIdShoppersRoute: typeof ScansScanIdShoppersRoute
   ScansScanIdIndexRoute: typeof ScansScanIdIndexRoute
+  ScansScanIdShoppersShopperIdRoute: typeof ScansScanIdShoppersShopperIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -100,6 +126,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScansScanIdShoppersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scans/$scanId/shoppers_/$shopperId': {
+      id: '/scans/$scanId/shoppers_/$shopperId'
+      path: '/scans/$scanId/shoppers/$shopperId'
+      fullPath: '/scans/$scanId/shoppers/$shopperId'
+      preLoaderRoute: typeof ScansScanIdShoppersShopperIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -108,6 +141,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScansIndexRoute: ScansIndexRoute,
   ScansScanIdShoppersRoute: ScansScanIdShoppersRoute,
   ScansScanIdIndexRoute: ScansScanIdIndexRoute,
+  ScansScanIdShoppersShopperIdRoute: ScansScanIdShoppersShopperIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

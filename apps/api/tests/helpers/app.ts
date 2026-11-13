@@ -1,6 +1,7 @@
 import type { CreateScanRequest } from '@nullcommerce/shared';
 import { createApp } from '../../src/app';
 import type { LocationService } from '../../src/services/locations';
+import type { MessagesService } from '../../src/services/messages';
 import type { PaymentMethodService } from '../../src/services/payment-methods';
 import type { PersonaService } from '../../src/services/personas';
 import type { ReviewService } from '../../src/services/reviews';
@@ -103,8 +104,20 @@ export const stubPersonaService: PersonaService = {
   },
 };
 
+// A service with no messages or screenshots, so route tests need no database.
+export const stubMessagesService: MessagesService = {
+  async listForPersona() {
+    return null;
+  },
+
+  async screenshotFile() {
+    return null;
+  },
+};
+
 export const stubServices = {
   locations: stubLocationService,
+  messages: stubMessagesService,
   paymentMethods: stubPaymentMethodService,
   personas: stubPersonaService,
   reviews: stubReviewService,

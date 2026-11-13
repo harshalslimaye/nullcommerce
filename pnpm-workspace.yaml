@@ -6,3 +6,7 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - lefthook
+
+# Install scripts that are not needed and stay blocked without a warning.
+ignoredBuiltDependencies:
+  - protobufjs

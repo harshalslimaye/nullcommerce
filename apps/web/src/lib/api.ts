@@ -6,6 +6,10 @@ export const api = hc<AppType>('/').rest.v01;
 
 export type Scan = InferResponseType<typeof api.scans.$get, 200>[number];
 export type Shopper = InferResponseType<(typeof api.scans)[':id']['personas']['$get'], 200>[number];
+export type Message = InferResponseType<
+  (typeof api.personas)[':id']['messages']['$get'],
+  200
+>[number];
 export type PaymentMethod = InferResponseType<(typeof api)['payment-methods']['$get'], 200>[number];
 
 export async function listScans(): Promise<Scan[]> {
@@ -35,6 +39,25 @@ export async function listShoppers(scanId: string): Promise<Shopper[] | null> {
   if (!res.ok) throw new Error(`Could not load the shoppers (${res.status})`);
   return res.json();
 }
+
+// Null when no persona has this id.
+export async function getShopper(id: string): Promise<Shopper | null> {
+  const res = await api.personas[':id'].$get({ param: { id } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Could not load this shopper (${res.status})`);
+  return res.json();
+}
+
+// A shopper's story of their visit, in order. Null when no persona has this id.
+export async function listMessages(personaId: string): Promise<Message[] | null> {
+  const res = await api.personas[':id'].messages.$get({ param: { id: personaId } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Could not load this visit (${res.status})`);
+  return res.json();
+}
+
+// Where a screenshot's image is served.
+export const screenshotUrl = (id: string) => `/rest/v01/screenshots/${id}`;
 
 // The payment methods shoppers in a country may prefer, for their names.
 export async function listPaymentMethods(country: string): Promise<PaymentMethod[]> {

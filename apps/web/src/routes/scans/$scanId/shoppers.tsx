@@ -13,6 +13,7 @@ import {
 import { Markdown } from '../../../components/markdown';
 import { StatusDot } from '../../../components/status-badge';
 import { CreateShoppersError, createShoppers, type Scan, type Shopper } from '../../../lib/api';
+import { firstName } from '../../../lib/messages';
 import { createErrorReason } from '../../../lib/overview';
 import { paymentMethodsQuery, scanQuery, shoppersQuery } from '../../../lib/queries';
 import { formatScanned, storeHost } from '../../../lib/scans';
@@ -691,6 +692,13 @@ function Ticket({
                 ))}
               </ul>
             </div>
+            <Link
+              to="/scans/$scanId/shoppers/$shopperId"
+              params={{ scanId: shopper.scanId, shopperId: shopper.id }}
+              className="self-start text-sm font-semibold text-primary no-underline hover:text-primary-hover hover:underline"
+            >
+              See {firstName(identity.name)}'s visit →
+            </Link>
           </div>
         </div>
       )}

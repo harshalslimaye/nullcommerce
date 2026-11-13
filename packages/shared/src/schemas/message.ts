@@ -23,8 +23,9 @@ export const messageTypes = [
 // Issues and decisions must name the page they came from: evidence or it didn't happen.
 export const messageTypesNeedingUrl = ['content_issue', 'ux_issue', 'decision'] as const;
 
-// What code notes about the visit itself.
-export const systemEvents = ['started', 'ran_out_of_time', 'stopped'] as const;
+// What code notes about the visit itself. The closing note (`finished`, `ran_out_of_time` or
+// `stopped`) carries the pages and products the shopper used.
+export const systemEvents = ['started', 'finished', 'ran_out_of_time', 'stopped'] as const;
 
 export const actionKinds = [
   'open',
@@ -40,11 +41,12 @@ export const actionKinds = [
 // system note, never a decision.
 export const decisionOutcomes = ['would_buy', 'not_buying'] as const;
 
-// Why our code blocked a request or could not load a page. The first ones match `fetch-page`'s
-// refusal reasons; `non_get` and `typing` come from the browser guard.
+// Why our code blocked a request or could not load a page. Several match `fetch-page`'s refusal
+// reasons; `non_get`, `payment_host` and `typing` come from the shopper's browser guard.
 export const blockReasons = [
   'blocked_path',
   'non_get',
+  'payment_host',
   'typing',
   'robots_disallowed',
   'off_site',
@@ -159,6 +161,16 @@ export const messageSchema = z.discriminatedUnion('type', [
   error,
 ]);
 
+// The query of listing a shopper's messages: only those after a message id, for polling.
+export const messagesQuerySchema = z.strictObject({
+  after: z.uuid().optional(),
+});
+
+// The path parameters of fetching one screenshot.
+export const screenshotIdParamSchema = z.strictObject({
+  id: z.uuid(),
+});
+
 export type MessageRole = (typeof messageRoles)[number];
 export type MessageType = (typeof messageTypes)[number];
 export type SystemEvent = (typeof systemEvents)[number];
@@ -168,3 +180,4 @@ export type BlockReason = (typeof blockReasons)[number];
 export type MessageInput = z.input<typeof messageSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type MessageData = Message['data'];
+export type MessagesQuery = z.infer<typeof messagesQuerySchema>;

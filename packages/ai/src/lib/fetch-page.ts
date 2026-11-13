@@ -1,6 +1,7 @@
 // Fetches one page of a store for the agents, and is the only way they reach the store. Every
 // request goes through the same checks: same site, no checkout or account pages, robots.txt,
 // and the scan's page budget.
+import { isBlockedPath } from '@nullcommerce/shared';
 import * as cheerio from 'cheerio';
 import { convert } from 'html-to-text';
 import { USER_AGENT } from './availability';
@@ -64,11 +65,6 @@ const DEFAULT_MIN_DELAY_SECONDS = 1;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Pages that create orders, accounts or subscriptions. Never fetched, whatever robots.txt says,
-// so a simulated shopper can never get near a transaction.
-const BLOCKED_PATH =
-  /\/(cart|checkouts?|account|accounts|login|logout|signin|sign-in|signup|sign-up|register|subscribe|password|orders?)(\/|$)/i;
-
 type CheckedUrl = { ok: true; url: string } | Extract<FetchedPage, { ok: false }>;
 
 // The checks every URL passes before it is fetched, and again after redirects.
@@ -83,7 +79,7 @@ function checkUrl(rawUrl: string, origin: string, isAllowed: (url: string) => bo
   url.hash = '';
 
   if (url.origin !== origin) return { ok: false, reason: 'off_site', detail: url.href };
-  if (BLOCKED_PATH.test(url.pathname)) {
+  if (isBlockedPath(url.pathname)) {
     return { ok: false, reason: 'blocked_path', detail: url.pathname };
   }
   if (!isAllowed(url.href)) return { ok: false, reason: 'robots_disallowed', detail: url.href };
@@ -117,7 +113,7 @@ function parsePage(html: string, pageUrl: string, origin: string) {
       return;
     }
     url.hash = '';
-    if (url.origin !== origin || BLOCKED_PATH.test(url.pathname)) return;
+    if (url.origin !== origin || isBlockedPath(url.pathname)) return;
 
     const text = (
       $(element).text() ||

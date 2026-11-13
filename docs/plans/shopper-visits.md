@@ -1,7 +1,48 @@
 # Plan: shopper visits and their messages
 
-Status: sections 2 and 3 (shared schemas, tables, migration) are built (not committed). The rest is not built
-yet. The open questions at the end need answers before section 5.
+Status: sections 2 and 3 (shared schemas, tables, migration) are built and committed. Section 4
+(`packages/sandbox`), section 7 (the shopper page) and the read routes of section 6
+(`GET /personas/:id/messages`, `GET /screenshots/:id`) are built, not committed. Section 5 (the shopper agent)
+and the rest of section 6 (the runner and `POST /scans/:id/visits`) are not built yet. The open questions at
+the end need answers before visits run against a real store.
+
+Notes from building the shopper page:
+
+- The design is the Claude Design "messages" screen, without its issues/decision strip and "Issues only"
+  switch, which were removed.
+- `systemEvents` gains `finished`: the closing note of a visit that ends with a decision, carrying
+  `pagesLoaded` and `productsOpened` like `ran_out_of_time` and `stopped`. The header's "18 of 20 pages · 6 of
+  10 products" comes from that note, or shows the shopper's limits until the visit ends.
+- `GET /screenshots/:id` serves files from `SCREENSHOTS_DIR`, refusing any file name that resolves outside it
+  (including through a symbolic link) and anything that is not a JPEG, PNG or WebP image.
+- The page reads every message again on each poll (every 3 s while queued or running). `?after=` exists for
+  when that gets heavy.
+- No "Try again" on a failed visit yet, since there is no way to start visits; it comes with the runner.
+- Phone breadcrumbs show only the last two crumbs, on every page.
+
+Notes from building section 4:
+
+- **Redirects got past the guard.** Playwright calls a route handler only for the first address of a redirect
+  chain, and the browser follows the rest without asking again, even when we hand it the redirect: a
+  `/buy-now` that redirected to `/checkout` reached the store. For pages, and for the store's own script
+  requests (`xhr`, `fetch`), the route now fetches with redirects off, checks every hop with the guard, and
+  sends the browser straight to the final checked address (pages) or hands back the final response
+  (script requests). If the main page ever lands on an address the guard refuses, the browser goes back at
+  once and the block is recorded. Images, fonts, styles and scripts load as usual.
+- A page whose load the guard stopped (a checkout link, a redirect, a form that posts) makes the action a
+  refusal (`blocked`); a script request the guard stopped leaves the action done, with the block listed.
+- The bot token (`NullCommerceBot/1.0`, now in `packages/shared`) is added to the emulated device's user
+  agent, so a store can tell a simulated shopper from a real one. The blocked-path list also moved to
+  `packages/shared`, so the scan's fetcher and the browser share it.
+- Service workers are blocked, since their requests would get past the route; downloads and all
+  permissions are off; dialogs are dismissed; a link that opens a new tab is followed in the same one.
+- Elements are numbered with a `data-nc-ref` attribute each time a page is read. A shopper types only into
+  an element marked as a search box, and only its own postal code into one marked as a postal code box;
+  both are recognised from the element's type, role, name, label and placeholder.
+- `blockReasons` gains `payment_host`.
+- Tested in local Chromium against a fixture store that records every request it receives, so tests prove
+  blocked requests never reached it (62 tests). One opt-in test starts a real Daytona sandbox; it passed in
+  68 s, including building the image.
 
 Notes from building sections 2 and 3:
 
@@ -39,7 +80,8 @@ From `AGENTS.md`. Each is enforced in code, never only in the prompt.
 - **Never transact.** The browser blocks cart, checkout, account, login, sign-up and subscribe pages, every
   non-GET request the page makes, and typing into anything other than a search box or a delivery (postal
   code) checker. The model has no tool that can submit a form.
-- **Authorised stores only.** No visit starts for a store whose ownership is not verified (open question 1).
+- **Authorised stores only.** In production, no visit starts for a store whose ownership is not verified (open
+  question 1). Development skips the check, but runs only against stores we may test.
 - **Respect automated-visitor rules.** Every navigation passes `robots.txt` (the scan's `checkAvailability`)
   and one rate limiter **per store**, shared by all of that store's shoppers.
 - **Budgets are enforced by the runner.** `max_pages` and `max_products_opened` are counted in code. When
@@ -276,8 +318,8 @@ A tool loop, like the existing agents, running in the API and driving the sandbo
 
 Routes, under `/rest/v01`:
 
-- `POST /scans/:id/visits`: start the scan's visits. 409 when the store is not verified or no persona is
-  ready.
+- `POST /scans/:id/visits`: start the scan's visits. 409 when no persona is ready, or, in production, when
+  the store is not verified.
 - `GET /scans/:id/personas` and `GET /personas/:id` also return the visit columns.
 - `GET /personas/:id/messages?after=<id>`: messages in order, each with its screenshots. `after` lets the
   web poll while the visit runs.
@@ -325,13 +367,13 @@ Beside `src/`, mirroring it, as `AGENTS.md` asks.
 
 ## 10. Order of work
 
-1. Ownership verification (open question 1), since nothing may run without it.
-2. Schemas, tables and the `personas` columns, with the migration.
-3. Sandbox and browser guard, with tests. The guard is the riskiest part, so it comes before the agent.
-4. Shopper agent and screenshots.
-5. Runner, service and routes.
-6. Web pages.
-7. The report (a separate plan).
+1. Schemas, tables and the `personas` columns, with the migration.
+2. Sandbox and browser guard, with tests. The guard is the riskiest part, so it comes before the agent.
+3. Shopper agent and screenshots.
+4. Runner, service and routes.
+5. Web pages.
+6. The report (a separate plan).
+7. Ownership verification (open question 1), before production.
 
 ## Out of scope
 
@@ -354,8 +396,8 @@ page text.
 
 ## Open questions
 
-1. **Ownership verification.** The hard rule says no run before ownership is verified, and none exists yet.
-   Suggested: a token the merchant places as a `<meta>` tag or at `/.well-known/nullcommerce.txt`, checked
-   before `POST /scans/:id/visits`, with an env allowlist of hosts for local development only.
+1. **Ownership verification (production only).** Development runs without it. Before launch, production
+   needs a check before `POST /scans/:id/visits`. Suggested: a token the merchant places as a `<meta>` tag or
+   at `/.well-known/nullcommerce.txt`.
 2. **Screenshot storage.** Local disk (`SCREENSHOTS_DIR`) in development; which object store in production?
 3. **Concurrency and cost.** How many visits may run at once, and a step and token cap per visit.

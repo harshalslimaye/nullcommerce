@@ -5,6 +5,7 @@ import { createApp } from './app';
 import { failInterruptedRuns } from './lib/recover';
 import { createAgentRunner } from './lib/run';
 import { createLocations } from './services/locations';
+import { createMessages } from './services/messages';
 import { createPaymentMethods } from './services/payment-methods';
 import { createPersonas } from './services/personas';
 import { createReviews } from './services/reviews';
@@ -42,6 +43,8 @@ const templates = createTemplates(db);
 
 const app = createApp({
   locations,
+  // Screenshots are files on this machine for now; where they go in production is still open.
+  messages: createMessages(db, { screenshotsDir: process.env.SCREENSHOTS_DIR || undefined }),
   paymentMethods,
   personas: createPersonas(db, { locations, paymentMethods, reviews, templates, writePersona }),
   reviews,

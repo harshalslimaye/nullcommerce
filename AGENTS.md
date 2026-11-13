@@ -36,7 +36,7 @@ Null Commerce helps online store owners see their store the way their shoppers d
 These are product requirements, not nice-to-haves. Enforce them in code (browser layer, job runner, API), never only in model prompts.
 
 - **Never transact.** Simulated shoppers must never place orders, enter payment details, create accounts, log in, subscribe, or submit any form that changes store state. Checkout, payment, account and sign-up flows must be blocked at the browser/network layer.
-- **Authorised stores only.** Only run against stores the merchant owns or is authorised to test. Verify ownership before any run.
+- **Authorised stores only.** Only run against stores the merchant owns or is authorised to test. In production, verify ownership before any run; development skips the check but still runs only against stores we may test.
 - **Respect automated-visitor rules.** Honour `robots.txt` and the store's rules for bots, and rate-limit requests.
 - **Honest reporting.** Results are counts of simulated shoppers ("4 of 10 simulated shoppers…"). Never present them as real-customer percentages, predicted conversion rates, or guaranteed sales impact. Phrase recommendations as things to test, not promises. This applies to UI copy, reports, exports and model output alike.
 - **Evidence or it didn't happen.** Every finding must reference the page(s) it came from. Drop or flag findings that have no supporting evidence.
@@ -114,15 +114,17 @@ Early build. The monorepo, tooling and database are set up. The database has nin
 - `GET /payment-methods`, filtered and paged the same way (`country`, `code`, `type`, `branded`, `source`)
 - `GET /locations`, filtered and paged the same way (`country`, `city`, `region`, `postalCode`, `source`)
 - `POST /scans/:id/personas` (optional `country` and `count`) and `GET /scans/:id/personas`: create a scan's shoppers, which are written in the background, and list them. A repeat `POST` writes only the failed shoppers again
-- `GET /personas/:id`
+- `GET /personas/:id`, with the state of the shopper's visit (`visitStatus`, `visitOutcome`…)
+- `GET /personas/:id/messages` (optional `after`, a message id): the shopper's story of their visit in order, each message with its screenshots. Nothing writes messages yet; the visit runner will
+- `GET /screenshots/:id`: a screenshot's image, read from `SCREENSHOTS_DIR` (local files for now; where they live in production is still open)
 
 Scans and shoppers are finished by background runs inside the API process. A scan fails at once (`model_unavailable`) when no model key is set, and on startup the API fails anything still loading (`interrupted`, `apps/api/src/lib/recover.ts`), since its run was lost. This assumes a single API process.
 
-The web app (`apps/web`) has the scans list, a scan's Overview and its Shoppers page so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs.
+The web app (`apps/web`) has the scans list, a scan's Overview, its Shoppers page and a page for each shopper's visit (`/scans/$scanId/shoppers/$shopperId`) so far, built from the Claude Design screens. The Overview creates shoppers with `POST /scans/:id/personas`, asking for a country when the scan found none; its "How we know" and country "Change" links are left out until the API keeps evidence and can change a scan's country. A scan's status there is worked out from the scan and its shopper counts: "Reading store", "Couldn't read store", "Check what we found" (no shoppers yet), "Creating shoppers" and "Shoppers ready". The design's "Shoppers visiting" and "Report ready" wait for shopper runs. The shopper page shows the visit as a stream of messages (thoughts, actions, issues with screenshots, notes from our own code, and the decision), keeps "ran out of time" apart from "not buying", and polls while a visit is queued or running; it has nothing to show until the visit runner writes messages.
 
 ## Commands
 
-Needs Node 22 (`.nvmrc`; `nvm use`) and pnpm (the version in `packageManager`). First-time setup: `cp .env.example .env`, then `pnpm install` and `pnpm db:up`.
+Needs Node 22 (`.nvmrc`; `nvm use`) and pnpm (the version in `packageManager`). First-time setup: `cp .env.example .env`, then `pnpm install`, `pnpm --filter @nullcommerce/sandbox install-browser` (Chromium for the browser tests, about 100 MB) and `pnpm db:up`.
 
 `pnpm install` also installs the Lefthook git hooks (`lefthook.yml`). Before every commit they run Biome on the staged files and the full test suite; the commit is blocked if either fails. Fix the problem rather than skipping the hook.
 
@@ -131,6 +133,7 @@ All commands run from the repo root.
 - `pnpm dev`: start the API with reload on save (http://localhost:3000)
 - `pnpm dev:web`: start the web app (http://localhost:5173). It proxies `/rest` to the API, so run `pnpm dev` too; set `API_URL` to use another API
 - `pnpm test`: run every workspace's tests (Vitest), one workspace at a time because `db` and `api` share the test database
+- `pnpm --filter @nullcommerce/sandbox test:daytona`: also run the test that starts a real Daytona sandbox (needs `DAYTONA_API_KEY`; costs money; visits only Books to Scrape, a site made for testing scrapers)
 - `pnpm typecheck`: type-check every workspace
 - `pnpm lint`: lint and format check (Biome)
 - `pnpm format`: apply Biome fixes and formatting
@@ -153,6 +156,7 @@ pnpm workspaces monorepo on Node 22. TypeScript runs with `tsx` (it allows the e
 - **`packages/shared`** (`@nullcommerce/shared`): Zod schemas and inferred types used across workspaces, such as `storeProfileSchema` for the `scans.profile` column. Must stay browser-safe: Zod is its only dependency and it imports no other workspace. Schema files group related schemas together (e.g. `schemas/store.ts`), with all the inferred types (`z.infer`) together at the bottom.
 
 - **`packages/ai`** (`@nullcommerce/ai`): the AI side of a scan. `src/agents/` holds the agents (categoriser, identity, market), `src/lib/` the store-reading helpers (availability and robots.txt, page fetching, origin resolution, price ranges), `src/providers/` model settings (xAI and OpenAI, picked with `AI_PROVIDER`), and `src/shared/` what several agents use (agent helpers, `ScanError`). Everything is exported from `src/index.ts`. The API wires these together in `apps/api/src/lib/run.ts`.
+- **`packages/sandbox`** (`@nullcommerce/sandbox`): a simulated shopper's browser. `guard.ts` decides for every request whether it may go out (no writes, no cart, checkout, account or payment pages, nothing off the store, robots.txt), `shopper-browser.ts` drives one shopper's browser through a small set of actions (open, click, search, check delivery, choose, scroll, back) with the guard in front, page and product limits, and a screenshot after every action, `page-view.ts` reads what the shopper sees, `devices.ts` emulates the phone or desktop, and `providers.ts` starts the browser in a Daytona sandbox (Chromium only; our process connects with `chromium.connect`) or locally. Redirects are followed in our code so every hop passes the guard. Uses `playwright-core` at an exact version that must match the sandbox image.
 
 Internal packages are referenced with `workspace:*` and export their `.ts` source directly; there is no build step.
 

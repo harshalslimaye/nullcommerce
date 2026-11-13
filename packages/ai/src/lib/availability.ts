@@ -1,10 +1,11 @@
 // Decides whether a store's robots.txt lets us scan it, before any page is fetched. This is plain
 // code on purpose: the hard rule to respect robots.txt must never depend on a model's judgement.
+import { botUserAgent, botUserAgentToken } from '@nullcommerce/shared';
 import robotsParser from 'robots-parser';
 
 // The token stores use in robots.txt to allow or block us. Sent on every request.
-export const USER_AGENT_TOKEN = 'NullCommerceBot';
-export const USER_AGENT = `${USER_AGENT_TOKEN}/1.0`;
+export const USER_AGENT_TOKEN = botUserAgentToken;
+export const USER_AGENT = botUserAgent;
 
 // A store that blocks any of these AI crawlers is treated as blocking us too, unless its
 // robots.txt names NullCommerceBot directly.

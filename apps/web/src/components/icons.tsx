@@ -113,3 +113,76 @@ export const SearchIcon = (props: IconProps) => (
     <path d="m20 20-3.5-3.5" />
   </Icon>
 );
+
+// Icons of the shopper page, from its design.
+export const OpenIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.5} {...props}>
+    <path d="M7 17 17 7M9 7h8v8" />
+  </Icon>
+);
+
+export const ScrollIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.5} {...props}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </Icon>
+);
+
+export const BackIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.5} {...props}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Icon>
+);
+
+export const LockIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Icon>
+);
+
+export const WarningIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    <path d="M12 9v4M12 17h.01" />
+  </Icon>
+);
+
+export const CheckIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.5} {...props}>
+    <path d="M5 12.5 10 17l9-10" />
+  </Icon>
+);
+
+export const NoIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M6 18 18 6" />
+  </Icon>
+);
+
+export const ClockIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);
+
+export const DocumentIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </Icon>
+);
+
+export const CompassIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.25} {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m15.5 8.5-2 5-5 2 2-5z" />
+  </Icon>
+);
+
+export const ExpandIcon = (props: IconProps) => (
+  <Icon strokeWidth={2.5} {...props}>
+    <path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6" />
+  </Icon>
+);
