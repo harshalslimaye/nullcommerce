@@ -26,10 +26,20 @@ export async function getScan(id: string): Promise<Scan | null> {
   return res.json();
 }
 
+// Thrown when the API refuses a scan; `code` is its error, e.g. `invalid_request`.
+export class StartScanError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+// Starts reading a store. The scan comes back loading, or already failed when the store can't be
+// reached or doesn't allow us.
 export async function startScan(url: string): Promise<Scan> {
   const res = await api.scans.$post({ json: { url } });
-  if (!res.ok) throw new Error(`Could not start a scan (${res.status})`);
-  return res.json();
+  if (res.ok) return res.json();
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new StartScanError(body?.error ?? `http_${res.status}`);
 }
 
 // Null when no scan has this id.
@@ -76,14 +86,18 @@ export class CreateShoppersError extends Error {
   }
 }
 
-// Creates a scan's shoppers, or writes its failed ones again when it already has them.
-export async function createShoppers(scanId: string, country?: string): Promise<void> {
+// Creates `count` shoppers for a scan (the API's default when left out), or writes its failed ones
+// again when it already has them, ignoring `count`.
+export async function createShoppers(
+  scanId: string,
+  { country, count }: { country?: string; count?: number } = {},
+): Promise<void> {
   // The route parses its own body, so the typed client takes it as a plain request body.
   const res = await api.scans[':id'].personas.$post(
     { param: { id: scanId } },
     {
       init: {
-        body: JSON.stringify(country ? { country } : {}),
+        body: JSON.stringify({ country, count }),
         headers: { 'content-type': 'application/json' },
       },
     },

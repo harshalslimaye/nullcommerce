@@ -1,3 +1,4 @@
+import { maxPersonaCount } from '@nullcommerce/shared';
 import type { Scan } from './api';
 
 // Countries shoppers can be created for. v1 is India only (AGENTS.md, Personas); the API refuses
@@ -38,6 +39,14 @@ export function overviewState(scan: Scan): OverviewState {
 
 export const isSupported = (country: string) =>
   (supportedCountries as readonly string[]).includes(country);
+
+// How many shoppers the merchant typed, when it's a whole number the API takes; null otherwise.
+export function parseShopperCount(input: string): number | null {
+  const typed = input.trim();
+  if (!/^\d+$/.test(typed)) return null;
+  const count = Number(typed);
+  return count >= 1 && count <= maxPersonaCount ? count : null;
+}
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });

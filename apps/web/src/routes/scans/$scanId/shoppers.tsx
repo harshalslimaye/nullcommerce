@@ -709,6 +709,28 @@ function Ticket({
           </div>
         </div>
       )}
+
+      {/* DEBUG: raw persona prompt and data, for verification. Remove before shipping. */}
+      {expanded && (
+        <div className="flex flex-col gap-4 border-t-2 border-dashed border-border bg-bg p-5 md:px-8 md:pb-8">
+          <details open>
+            <summary className="cursor-pointer text-[13px] font-semibold text-stone">
+              Persona prompt (description; the visit rules from SHOPPER_RULES follow it)
+            </summary>
+            <pre className="mt-2 max-h-[480px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-4 text-xs leading-[1.5]">
+              {shopper.description}
+            </pre>
+          </details>
+          <details open>
+            <summary className="cursor-pointer text-[13px] font-semibold text-stone">
+              Persona data (full API record)
+            </summary>
+            <pre className="mt-2 max-h-[480px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-4 text-xs leading-[1.5]">
+              {JSON.stringify(shopper, null, 2)}
+            </pre>
+          </details>
+        </div>
+      )}
     </article>
   );
 }

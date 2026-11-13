@@ -1,7 +1,7 @@
-import { defaultPersonaCount } from '@nullcommerce/shared';
+import { defaultPersonaCount, maxPersonaCount } from '@nullcommerce/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { PageHeader, PageMain } from '../../../components/app-shell';
 import { ExternalIcon } from '../../../components/icons';
 import { StatusBadge, StatusDot } from '../../../components/status-badge';
@@ -24,6 +24,7 @@ import {
   languageName,
   type OverviewState,
   overviewState,
+  parseShopperCount,
   priceAxis,
   startErrorReason,
   supportedCountries,
@@ -436,12 +437,21 @@ const SeeShoppers = ({ scanId, primary = false }: { scanId: string; primary?: bo
   </Link>
 );
 
+const createLabel = (count: number | null) => {
+  if (count === null) return 'Create shoppers';
+  return `Create ${count} shopper${count === 1 ? '' : 's'}`;
+};
+
 function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
   const queryClient = useQueryClient();
   const [country, setCountry] = useState('');
+  const [countInput, setCountInput] = useState(String(defaultPersonaCount));
+  const countId = useId();
+  const count = parseShopperCount(countInput);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['scans'] });
   const create = useMutation({
-    mutationFn: (picked?: string) => createShoppers(scan.id, picked),
+    mutationFn: (options?: { country?: string; count?: number }) =>
+      createShoppers(scan.id, options),
     onSettled: refresh,
   });
   const send = useMutation({ mutationFn: () => startVisits(scan.id), onSettled: refresh });
@@ -548,14 +558,46 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
     );
   } else {
     const needsCountry = state === 'noCountry';
-    const blocked = state === 'unsupported' || (needsCountry && !country);
+    const blocked = state === 'unsupported' || (needsCountry && !country) || count === null;
     body = (
       <>
         <h2 className={`${serifTitle} text-[22px]`}>Choose who shops</h2>
         <p className="m-0 leading-[1.55] text-pretty">
-          We'll create {defaultPersonaCount} simulated shoppers who each look for one of these
-          categories, with budgets based on the prices above.
+          We'll create {count ?? 'the'} simulated shopper{count === 1 ? '' : 's'}, each looking for
+          one of these categories, with budgets based on the prices above. More shoppers take longer
+          to create and to send through your store.
         </p>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={countId} className="text-sm font-medium">
+            Number of shoppers
+          </label>
+          <input
+            id={countId}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={maxPersonaCount}
+            step={1}
+            value={countInput}
+            onChange={(event) => setCountInput(event.target.value)}
+            disabled={create.isPending}
+            aria-invalid={count === null ? true : undefined}
+            aria-describedby={`${countId}-help`}
+            className={`h-10 w-[120px] rounded-lg border bg-card px-3 text-sm text-ink outline-none focus:ring-3 focus:ring-focus ${
+              count === null
+                ? 'border-brick focus:border-brick'
+                : 'border-border focus:border-primary'
+            }`}
+          />
+          <span
+            id={`${countId}-help`}
+            className={`text-[13px] ${count === null ? 'text-brick' : 'text-stone'}`}
+          >
+            {count === null
+              ? `Enter a whole number from 1 to ${maxPersonaCount}.`
+              : `From 1 to ${maxPersonaCount}.`}
+          </span>
+        </div>
         {needsCountry && (
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Country
@@ -576,11 +618,14 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
         <div className="mt-1 flex flex-wrap items-center gap-4">
           <button
             type="button"
-            onClick={() => create.mutate(needsCountry ? country : undefined)}
+            onClick={() =>
+              count !== null &&
+              create.mutate({ country: needsCountry ? country : undefined, count })
+            }
             disabled={blocked || create.isPending}
             className={primaryButton}
           >
-            {create.isPending ? 'Starting…' : 'Create shoppers'}
+            {create.isPending ? 'Starting…' : createLabel(count)}
           </button>
           {needsCountry && (
             <span className="text-sm text-stone">
