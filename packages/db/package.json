@@ -7,8 +7,8 @@
     "./test-db": "./tests/helpers/test-db.ts"
   },
   "scripts": {
-    "generate": "node --env-file=../../.env node_modules/drizzle-kit/bin.cjs generate",
-    "migrate": "node --env-file=../../.env node_modules/drizzle-kit/bin.cjs migrate",
+    "generate": "drizzle-kit generate",
+    "migrate": "drizzle-kit migrate",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
