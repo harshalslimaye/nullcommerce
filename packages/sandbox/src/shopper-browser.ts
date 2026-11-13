@@ -5,7 +5,7 @@
 // shopper's limits and takes a screenshot after every action, as evidence.
 import { randomUUID } from 'node:crypto';
 import type { BlockReason, DeviceType } from '@nullcommerce/shared';
-import type { APIResponse, Browser, BrowserContext, Page } from 'playwright-core';
+import type { APIResponse, Browser, BrowserContext, Page, Request } from 'playwright-core';
 import { contextOptions } from './devices';
 import { createGuard } from './guard';
 import { type PageElement, type PageView, readPageView, refSelector } from './page-view';
@@ -16,6 +16,9 @@ export type BlockEvent = {
   reason: BlockReason;
   // A page or frame, rather than a request a page's script made.
   isDocument: boolean;
+  // The page the shopper sees, rather than a frame inside it (a payment button, a chat widget). Only
+  // a block of the main page stops an action; a blocked frame is left out and the page carries on.
+  isMainFrame: boolean;
   // The page the shopper was on when it happened.
   pageUrl: string;
 };
@@ -80,6 +83,16 @@ const isRedirect = (status: number) => status >= 300 && status < 400;
 // For waits that may time out without harm, such as a page that keeps loading.
 const ignore = () => undefined;
 
+// Whether a page request is for the page itself, not a frame inside it. A service worker's request
+// has no frame, and Playwright throws when asked for it.
+const isMainFrameRequest = (request: Request) => {
+  try {
+    return request.frame().parentFrame() === null;
+  } catch {
+    return false;
+  }
+};
+
 // The page without its fragment, so a jump within a page is not a new page.
 const pageKey = (url: string) => {
   const parsed = new URL(url);
@@ -120,6 +133,7 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const isDocument = request.isNavigationRequest() || request.resourceType() === 'document';
+    const isMainFrame = isDocument && isMainFrameRequest(request);
     const decision = guard({ url: request.url(), method: request.method(), isDocument });
     if (!decision.allow) {
       recordBlock({
@@ -127,6 +141,7 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
         method: request.method(),
         reason: decision.reason,
         isDocument,
+        isMainFrame,
       });
       return route.abort('blockedbyclient');
     }
@@ -146,7 +161,13 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
       const next: string = new URL(location, address).href;
       const nextDecision = guard({ url: next, method: 'GET', isDocument });
       if (!nextDecision.allow) {
-        recordBlock({ url: next, method: 'GET', reason: nextDecision.reason, isDocument });
+        recordBlock({
+          url: next,
+          method: 'GET',
+          reason: nextDecision.reason,
+          isDocument,
+          isMainFrame,
+        });
         return route.abort('blockedbyclient');
       }
       if (hop >= maxRedirects) return route.abort('failed');
@@ -183,7 +204,13 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
     // once and record it.
     const landed = guard({ url, method: 'GET', isDocument: true });
     if (!landed.allow) {
-      recordBlock({ url, method: 'GET', reason: landed.reason, isDocument: true });
+      recordBlock({
+        url,
+        method: 'GET',
+        reason: landed.reason,
+        isDocument: true,
+        isMainFrame: true,
+      });
       void page.goBack().catch(ignore);
       return;
     }
@@ -243,6 +270,9 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
 
   // Runs something that may load a page: checks the limits, waits for the store's turn, then reads
   // the result.
+  // The last block of the page itself during this action, if any.
+  const mainPageBlock = () => actionBlocks.findLast((event) => event.isMainFrame);
+
   async function navigate(after: string, run: () => Promise<unknown>): Promise<ActionResult> {
     if (isExhausted()) return refuse('budget_exhausted');
     actionBlocks = [];
@@ -252,14 +282,16 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
     } catch (error) {
       // A page the guard blocked (say, a redirect to checkout) fails to load; anything else did not
       // answer.
-      const blockedPage = actionBlocks.at(-1);
+      const blockedPage = mainPageBlock();
       if (blockedPage && String(error).includes('ERR_BLOCKED_BY_CLIENT')) {
         return refuse('blocked', blockedPage.reason);
       }
       return refuse('unreachable');
     }
-    // The action asked for a page the guard stopped, such as a button that redirects to checkout.
-    const blockedPage = actionBlocks.find((event) => event.isDocument);
+    // The action asked for a page the guard stopped, such as a button that redirects to checkout. A
+    // frame the guard stopped inside the page (a checkout widget, Shop Pay, a chat box) stays blocked
+    // and is left out; the page itself loaded.
+    const blockedPage = mainPageBlock();
     if (blockedPage) {
       await page.waitForLoadState('domcontentloaded', { timeout: settleTimeoutMs }).catch(ignore);
       return refuse('blocked', blockedPage.reason);
@@ -276,7 +308,13 @@ export async function createShopperBrowser(options: ShopperBrowserOptions) {
     }
     const decision = guard({ url, method: 'GET', isDocument: true });
     if (!decision.allow) {
-      recordBlock({ url, method: 'GET', reason: decision.reason, isDocument: true });
+      recordBlock({
+        url,
+        method: 'GET',
+        reason: decision.reason,
+        isDocument: true,
+        isMainFrame: true,
+      });
       return refuse('blocked', decision.reason);
     }
     return navigate(`open ${url}`, () => page.goto(url, { waitUntil: 'domcontentloaded' }));
