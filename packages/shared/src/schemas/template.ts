@@ -39,3 +39,4 @@ export const templateSchema = z.strictObject({
 });
 
 export type Template = z.infer<typeof templateSchema>;
+export type IncomeLevel = (typeof incomeLevels)[number];

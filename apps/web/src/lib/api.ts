@@ -1,4 +1,5 @@
 import type { AppType } from '@nullcommerce/api';
+import type { AudienceFilters } from '@nullcommerce/shared';
 import { hc, type InferResponseType } from 'hono/client';
 
 // Same origin: Vite proxies /rest to the API in development.
@@ -86,18 +87,23 @@ export class CreateShoppersError extends Error {
   }
 }
 
-// Creates `count` shoppers for a scan (the API's default when left out), or writes its failed ones
-// again when it already has them, ignoring `count`.
+// Creates `count` shoppers for a scan (the API's default when left out), drawn from `audience`
+// (the scan's suggestion when left out), or writes its failed ones again when it already has them,
+// ignoring `count` and `audience`.
 export async function createShoppers(
   scanId: string,
-  { country, count }: { country?: string; count?: number } = {},
+  {
+    country,
+    count,
+    audience,
+  }: { country?: string; count?: number; audience?: AudienceFilters } = {},
 ): Promise<void> {
   // The route parses its own body, so the typed client takes it as a plain request body.
   const res = await api.scans[':id'].personas.$post(
     { param: { id: scanId } },
     {
       init: {
-        body: JSON.stringify({ country, count }),
+        body: JSON.stringify({ country, count, audience }),
         headers: { 'content-type': 'application/json' },
       },
     },

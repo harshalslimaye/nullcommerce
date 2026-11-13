@@ -1,6 +1,7 @@
 import { en_IN } from '@faker-js/faker';
 import {
   browsingBudgets,
+  incomeLevels,
   mustConfirmItems,
   neededWithinDays,
   personaSchema,
@@ -36,6 +37,7 @@ const input = (overrides: Partial<DrawFactsInput> = {}): DrawFactsInput => ({
   ],
   paymentMethods: [{ code: 'upi' }, { code: 'debit_card' }],
   deviceType: 'mobile',
+  incomeLevels,
   ...overrides,
 });
 
@@ -203,6 +205,15 @@ describe('drawFacts', () => {
     );
 
     expect(new Set(interests)).toEqual(new Set(['Luggage', 'Shoes']));
+  });
+
+  test('splits budgets over only the income levels the shoppers were drawn from', () => {
+    const facts = drawFacts(
+      input({ incomeLevels: ['middle', 'upper_middle', 'high'] }),
+      createSeededFaker('IN', 'seed'),
+    );
+
+    expect(facts.mission.budget).toEqual({ min: 22_000, max: 100_000, currency: 'INR' });
   });
 
   test('works out the budget from the category and income level, in the scan’s currency', () => {

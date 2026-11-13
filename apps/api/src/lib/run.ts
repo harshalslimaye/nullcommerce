@@ -1,8 +1,10 @@
 // Runs the agents for one scan: Market and Categoriser together, then Identity, which describes
-// the store from what they found. For now their answers are tried through POST /scans.
+// the store from what they found, and Audience, which suggests who its shoppers are likely to be.
+// For now their answers are tried through POST /scans.
 
 import type { Availability, ModelConfig } from '@nullcommerce/ai';
 import {
+  createAudienceAgent,
   createCategoriserAgent,
   createFetchPage,
   createIdentityAgent,
@@ -11,7 +13,7 @@ import {
   priceRange,
   ScanError,
 } from '@nullcommerce/ai';
-import type { CategoriserOutput, Identity, Market } from '@nullcommerce/shared';
+import type { Audience, CategoriserOutput, Identity, Market } from '@nullcommerce/shared';
 
 export type AgentResults = {
   identity: Identity;
@@ -22,6 +24,9 @@ export type AgentResults = {
     priceRange: PriceRange | null;
     priceText: CategoriserOutput['categories'][number]['priceRange'];
   })[];
+  // Null when the Audience agent failed or gave no valid answer: a suggestion is optional, so it
+  // never fails the scan, and shoppers are then drawn with no filter unless the merchant sets one.
+  audience: Audience | null;
 };
 
 export type RunAgents = (
@@ -49,20 +54,26 @@ export const createAgentRunner =
       createMarketAgent({ modelConfig, fetchPage })(homepage),
       createCategoriserAgent({ modelConfig, fetchPage })(homepage),
     ]);
-    // Last, because it describes the store from the market and category names.
-    const identity = await createIdentityAgent({ modelConfig })({
-      homepage,
-      market,
-      categoryNames: categories.map((category) => category.name),
-    });
+    const priced = categories.map((category) => ({
+      ...category,
+      priceText: category.priceRange,
+      priceRange: priceRange(category.priceRange, market.currency),
+    }));
 
-    return {
-      identity,
-      market,
-      categories: categories.map((category) => ({
-        ...category,
-        priceText: category.priceRange,
-        priceRange: priceRange(category.priceRange, market.currency),
-      })),
-    };
+    // Last, because they work from the market and categories. Neither opens a page.
+    const [identity, audience] = await Promise.all([
+      createIdentityAgent({ modelConfig })({
+        homepage,
+        market,
+        categoryNames: categories.map((category) => category.name),
+      }),
+      createAudienceAgent({ modelConfig })({ homepage, market, categories: priced }).catch(
+        (error: unknown) => {
+          console.warn('The Audience agent gave no suggestion', error);
+          return null;
+        },
+      ),
+    ]);
+
+    return { identity, market, categories: priced, audience };
   };

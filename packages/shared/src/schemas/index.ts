@@ -1,3 +1,4 @@
+export * from './audience';
 export * from './location';
 export * from './location-filter';
 export * from './message';

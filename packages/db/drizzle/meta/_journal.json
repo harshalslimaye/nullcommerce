@@ -71,6 +71,13 @@
       "when": 1794493201916,
       "tag": "0009_soft_marvex",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794585476872,
+      "tag": "0010_absurd_stepford_cuckoos",
+      "breakpoints": true
     }
   ]
 }

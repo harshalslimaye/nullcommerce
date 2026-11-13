@@ -1,6 +1,11 @@
 import { type Availability, checkAvailability, resolveOrigin, scanFailure } from '@nullcommerce/ai';
 import { type Db, schema } from '@nullcommerce/db';
-import type { CreateScanRequest, Identity, StoreProfile } from '@nullcommerce/shared';
+import {
+  type CreateScanRequest,
+  type Identity,
+  readProfile,
+  type StoreProfile,
+} from '@nullcommerce/shared';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { buildProfile } from '../lib/build-profile';
 import type { RunAgents } from '../lib/run';
@@ -51,6 +56,8 @@ const toScanWithShoppers = ({
   visitsFailed,
 }: Counts) => ({
   ...scan,
+  // Always the current version, whatever version was saved.
+  profile: scan.profile ? readProfile(scan.profile) : null,
   shoppers: { total, ready, failed, loading: total - ready - failed },
   visits: { queued, running, finished, failed: visitsFailed },
 });

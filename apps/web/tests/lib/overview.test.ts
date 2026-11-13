@@ -28,11 +28,13 @@ const scan = (overrides: Partial<Scan> = {}): Scan => ({
   description: null,
   status: 'ready',
   profile: {
-    version: 1,
+    version: 2,
     market: { country: 'IN', language: 'en-IN', currency: 'INR' },
     categories: [{ name: 'Attars', role: 'core', priceRange: { min: 450, max: 3200 } }],
+    audience: null,
   },
   profiledAt: new Date(2026, 10, 12, 10, 42).toISOString(),
+  shopperAudience: null,
   errorKind: null,
   errorMessage: null,
   failedAt: null,
@@ -44,9 +46,10 @@ const scan = (overrides: Partial<Scan> = {}): Scan => ({
 
 const market = (country: string | null) => ({
   profile: {
-    version: 1 as const,
+    version: 2 as const,
     market: { country, language: 'en-IN', currency: 'INR' },
     categories: [],
+    audience: null,
   },
 });
 

@@ -21,6 +21,7 @@ const stubScan = (request: CreateScanRequest) => ({
   status: 'loading' as const,
   profile: null,
   profiledAt: null,
+  shopperAudience: null,
   errorKind: null,
   errorMessage: null,
   failedAt: null,
@@ -50,7 +51,7 @@ export const stubTemplateService: TemplateService = {
   },
 
   async pick() {
-    return [];
+    return { templates: [], audience: null, widened: [] };
   },
 
   async byIds() {

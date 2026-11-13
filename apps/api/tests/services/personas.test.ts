@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import {
+  type AudienceFilters,
   type Persona,
   type PersonaWriterOutput,
   personaSchema,
@@ -23,9 +24,10 @@ import { createTemplates } from '../../src/services/templates';
 const { countries, locations, paymentMethods, personas, reviews, scans, templates } = schema;
 
 const profile = (overrides: Partial<StoreProfile> = {}): StoreProfile => ({
-  version: 1,
+  version: 2,
   market: { country: 'IN', language: 'en-IN', currency: 'INR' },
   categories: [{ name: 'Luggage', role: 'core', priceRange: { min: 1000, max: 100_000 } }],
+  audience: null,
   ...overrides,
 });
 
@@ -169,6 +171,18 @@ describe('createPersonas().create', () => {
       expect(row.persona?.identity.country).toBe('IN');
       expect(row.persona?.past_experiences).toHaveLength(3);
     }
+  });
+
+  test('reads a scan saved with an older profile version', async () => {
+    const { audience: _, ...fields } = profile();
+    const scanId = await addScan({ profile: { ...fields, version: 1 } });
+    const { service, settled } = setup();
+
+    const result = await service.create(scanId, { count: 2 });
+    await settled();
+
+    expect(result.ok).toBe(true);
+    expect((await saved()).map(({ status }) => status)).toEqual(['ready', 'ready']);
   });
 
   test('never uses a template twice in a scan, and copies it into the document', async () => {
@@ -582,6 +596,160 @@ describe('createPersonas().create', () => {
       await db.delete(paymentMethods);
       await refused('data_unavailable', {});
     });
+  });
+});
+
+// The templates are six 30 to 35 year olds, women at the even ages and men at the odd, all middle
+// income; the luggage range is ₹1,000 to ₹1,00,000.
+describe('createPersonas().create with an audience', () => {
+  const everyone: AudienceFilters = { age: null, gender: null, incomeLevels: null };
+  const readyPersonas = async () =>
+    (await saved()).flatMap(({ persona }) => (persona ? [persona] : []));
+  const savedAudience = async (scanId: string) =>
+    (await db.select().from(scans).where(eq(scans.id, scanId)))[0]?.shopperAudience;
+
+  test('draws only from the merchant’s audience, and saves it on the scan', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+    const audience = { ...everyone, age: { min: 32, max: 35 }, gender: 'female' as const };
+
+    await service.create(scanId, { count: 2, audience });
+    await settled();
+
+    const shoppers = await readyPersonas();
+    expect(shoppers.map(({ identity }) => identity.age).sort()).toEqual([32, 34]);
+    expect(shoppers.every(({ identity }) => identity.gender === 'female')).toBe(true);
+    expect(await savedAudience(scanId)).toEqual({ ...audience, widened: [] });
+  });
+
+  test('uses the audience the scan suggested when the merchant gives none', async () => {
+    const scanId = await addScan({
+      profile: profile({
+        audience: {
+          ...everyone,
+          gender: 'male',
+          reason: 'The store sells only men’s luggage.',
+          pages: ['https://store.example/'],
+        },
+      }),
+    });
+    const { service, settled } = setup();
+
+    await service.create(scanId, { count: 3 });
+    await settled();
+
+    const shoppers = await readyPersonas();
+    expect(shoppers).toHaveLength(3);
+    expect(shoppers.every(({ identity }) => identity.gender === 'male')).toBe(true);
+    expect(await savedAudience(scanId)).toEqual({ ...everyone, gender: 'male', widened: [] });
+  });
+
+  test('lets the merchant clear the suggestion with no filters', async () => {
+    const scanId = await addScan({
+      profile: profile({
+        audience: { ...everyone, gender: 'male', reason: 'Men’s luggage.', pages: [] },
+      }),
+    });
+    const { service, settled } = setup();
+
+    await service.create(scanId, { count: 4, audience: everyone });
+    await settled();
+
+    expect(new Set((await readyPersonas()).map(({ identity }) => identity.gender))).toEqual(
+      new Set(['female', 'male']),
+    );
+    expect(await savedAudience(scanId)).toEqual({ ...everyone, widened: [] });
+  });
+
+  test('saves no filters when there is no audience at all', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+
+    await service.create(scanId, { count: 2 });
+    await settled();
+
+    expect(await savedAudience(scanId)).toEqual({ ...everyone, widened: [] });
+  });
+
+  test('saves what the draw had to widen', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+
+    await service.create(scanId, {
+      count: 2,
+      audience: { ...everyone, age: { min: 60, max: 80 } },
+    });
+    await settled();
+
+    expect(await savedAudience(scanId)).toEqual({ ...everyone, widened: ['age'] });
+  });
+
+  test('splits budgets over the audience’s income levels', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup();
+
+    await service.create(scanId, {
+      count: 2,
+      audience: { ...everyone, incomeLevels: ['middle', 'upper_middle', 'high'] },
+    });
+    await settled();
+
+    for (const { mission } of await readyPersonas()) {
+      // Middle income is the cheapest of three bands, not the middle of five (₹6,300–16,000).
+      expect(mission.budget).toEqual({ min: 1000, max: 4600, currency: 'INR' });
+    }
+  });
+
+  test('a retry keeps the audience the shoppers were first drawn from', async () => {
+    const scanId = await addScan();
+    const state = { calls: 0, on: true };
+    const { service, settled } = setup({
+      writePersona: async (input) => {
+        state.calls += 1;
+        if (state.on && state.calls === 1) throw new Error('No answer from the model');
+        return written(input.reviews.length);
+      },
+    });
+    await service.create(scanId, {
+      count: 2,
+      audience: { ...everyone, incomeLevels: ['middle', 'upper_middle'] },
+    });
+    await settled();
+    state.on = false;
+
+    await service.create(scanId, { count: 2, audience: everyone });
+    await settled();
+
+    const shoppers = await readyPersonas();
+    expect(shoppers).toHaveLength(2);
+    for (const { mission } of shoppers) {
+      expect(mission.budget).toEqual({ min: 1000, max: 10_000, currency: 'INR' });
+    }
+    expect(await savedAudience(scanId)).toEqual({
+      ...everyone,
+      incomeLevels: ['middle', 'upper_middle'],
+      widened: [],
+    });
+  });
+
+  test('budgets over every income level for a scan with no saved audience', async () => {
+    const scanId = await addScan();
+    const { service, settled } = setup({
+      writePersona: async () => {
+        throw new Error('No answer from the model');
+      },
+    });
+    await service.create(scanId, { count: 1 });
+    await settled();
+    // As a scan whose shoppers were created before audiences existed.
+    await db.update(scans).set({ shopperAudience: null }).where(eq(scans.id, scanId));
+
+    const { service: retrying, settled: retried } = setup();
+    await retrying.create(scanId, { count: 1 });
+    await retried();
+
+    const [shopper] = await readyPersonas();
+    expect(shopper?.mission.budget).toEqual({ min: 6300, max: 16_000, currency: 'INR' });
   });
 });
 

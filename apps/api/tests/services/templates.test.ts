@@ -1,6 +1,7 @@
 import { type Db, schema } from '@nullcommerce/db';
 import { resetTestDb, setupTestDb } from '@nullcommerce/db/test-db';
 import {
+  type AudienceFilters,
   type ComparisonOperator,
   type ListTemplatesQuery,
   maxPersonaCount,
@@ -167,7 +168,9 @@ describe('createTemplates().list', () => {
 describe('createTemplates().byIds', () => {
   test('returns the templates with those ids, leaving out unknown ones', async () => {
     const service = createTemplates(db);
-    const [first] = await service.pick({ count: 1, seed: 'seed-a' });
+    const {
+      templates: [first],
+    } = await service.pick({ count: 1, seed: 'seed-a' });
 
     const found = await service.byIds([first?.id ?? '', '00000000-0000-4000-8000-000000000000']);
 
@@ -180,7 +183,8 @@ describe('createTemplates().byIds', () => {
 });
 
 describe('createTemplates().pick', () => {
-  const pick = (count: number, seed = 'seed-a') => createTemplates(db).pick({ count, seed });
+  const pick = async (count: number, seed = 'seed-a') =>
+    (await createTemplates(db).pick({ count, seed })).templates;
   const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 
   test('returns the same templates for the same seed', async () => {
@@ -204,6 +208,13 @@ describe('createTemplates().pick', () => {
     expect(orders.size).toBeGreaterThan(1);
   });
 
+  test('draws from every template, and says so, without an audience', async () => {
+    expect(await createTemplates(db).pick({ count: 3, seed: 'seed-a' })).toMatchObject({
+      audience: null,
+      widened: [],
+    });
+  });
+
   test.each([
     ['a negative count', -1, 'seed'],
     ['a count above the maximum', maxPersonaCount + 1, 'seed'],
@@ -211,5 +222,82 @@ describe('createTemplates().pick', () => {
     ['an empty seed', 1, ' '],
   ])('throws for %s', async (_, count, seed) => {
     await expect(createTemplates(db).pick({ count, seed })).rejects.toThrow(RangeError);
+  });
+});
+
+describe('createTemplates().pick with an audience', () => {
+  const everyone: AudienceFilters = { age: null, gender: null, incomeLevels: null };
+  const pick = (count: number, audience: Partial<AudienceFilters>, seed = 'seed-a') =>
+    createTemplates(db).pick({ count, seed, audience: { ...everyone, ...audience } });
+  const drawnAges = (rows: { age: number }[]) => rows.map((row) => row.age).sort((a, b) => a - b);
+
+  test('keeps to the age range, ends included', async () => {
+    const drawn = await pick(2, { age: { min: 25, max: 40 } });
+
+    expect(drawnAges(drawn.templates)).toEqual([25, 40]);
+    expect(drawn.widened).toEqual([]);
+  });
+
+  test('keeps to one gender', async () => {
+    expect(drawnAges((await pick(2, { gender: 'female' })).templates)).toEqual([40, 70]);
+  });
+
+  test('keeps to the income levels', async () => {
+    const drawn = await pick(1, { incomeLevels: ['upper_middle', 'high'] });
+
+    expect(drawnAges(drawn.templates)).toEqual([40]);
+  });
+
+  test('applies every filter together', async () => {
+    const drawn = await pick(1, {
+      age: { min: 30, max: 80 },
+      gender: 'female',
+      incomeLevels: ['low', 'lower_middle', 'middle'],
+    });
+
+    expect(drawnAges(drawn.templates)).toEqual([70]);
+  });
+
+  test('returns the same templates for the same seed and audience', async () => {
+    const audience = { gender: 'female' as const };
+    const first = await pick(1, audience);
+
+    expect((await pick(1, audience)).templates).toEqual(first.templates);
+  });
+
+  test('says which audience it used when nothing was widened', async () => {
+    const audience = { ...everyone, age: { min: 20, max: 50 } };
+
+    expect((await pick(2, audience)).audience).toEqual(audience);
+  });
+
+  test('drops the age range first when too few templates match', async () => {
+    const drawn = await pick(2, {
+      age: { min: 20, max: 30 },
+      incomeLevels: ['middle', 'upper_middle'],
+    });
+
+    expect(drawn.templates).toHaveLength(2);
+    expect(drawn.audience).toEqual({ ...everyone, incomeLevels: ['middle', 'upper_middle'] });
+    expect(drawn.widened).toEqual(['age']);
+  });
+
+  test('then drops the income levels', async () => {
+    const drawn = await pick(3, {
+      age: { min: 20, max: 30 },
+      incomeLevels: ['upper_middle', 'high'],
+    });
+
+    expect(drawn.templates).toHaveLength(3);
+    expect(drawn.audience).toEqual(everyone);
+    expect(drawn.widened).toEqual(['age', 'incomeLevels']);
+  });
+
+  test('never widens gender, and returns fewer instead', async () => {
+    const drawn = await pick(2, { gender: 'male' });
+
+    expect(drawnAges(drawn.templates)).toEqual([25]);
+    expect(drawn.audience?.gender).toBe('male');
+    expect(drawn.widened).toEqual([]);
   });
 });

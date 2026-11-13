@@ -1,4 +1,11 @@
-import { defaultPersonaCount, maxPersonaCount } from '@nullcommerce/shared';
+import {
+  defaultPersonaCount,
+  type IncomeLevel,
+  incomeLevels,
+  maxAudienceAge,
+  maxPersonaCount,
+  minAudienceAge,
+} from '@nullcommerce/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
@@ -13,6 +20,16 @@ import {
   startScan,
   startVisits,
 } from '../../../lib/api';
+import {
+  type AudienceErrors,
+  type AudienceForm,
+  audienceForm,
+  drawnFromText,
+  type Gender,
+  genderLabels,
+  incomeLabels,
+  parseAudience,
+} from '../../../lib/audience';
 import {
   type CategoryBar,
   countryName,
@@ -448,9 +465,13 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
   const [countInput, setCountInput] = useState(String(defaultPersonaCount));
   const countId = useId();
   const count = parseShopperCount(countInput);
+  const [audienceInput, setAudienceInput] = useState(() =>
+    audienceForm(scan.profile?.audience ?? null),
+  );
+  const audience = parseAudience(audienceInput);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['scans'] });
   const create = useMutation({
-    mutationFn: (options?: { country?: string; count?: number }) =>
+    mutationFn: (options?: Parameters<typeof createShoppers>[1]) =>
       createShoppers(scan.id, options),
     onSettled: refresh,
   });
@@ -482,6 +503,7 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           {ready} of {total} simulated shoppers ready. Each one gets a background, a budget, a
           device and something to shop for.
         </p>
+        <DrawnFrom scan={scan} />
         <SeeShoppers scanId={scan.id} />
       </>
     );
@@ -495,6 +517,7 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           device, the way a person would, and stops at the point of deciding. They never add to
           cart, check out or sign in.
         </p>
+        <DrawnFrom scan={scan} />
         <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
@@ -529,6 +552,7 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           {visitsDone} of {visitsTotal} simulated shoppers have finished their visit. Each visit
           takes a few minutes; you can watch one as it happens.
         </p>
+        <DrawnFrom scan={scan} />
         <SeeShoppers scanId={scan.id} />
       </>
     );
@@ -541,6 +565,7 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
           {visits.failed > 0 && ` ${visits.failed} couldn't finish.`} See what each one thought, and
           where they stopped.
         </p>
+        <DrawnFrom scan={scan} />
         <div className="flex flex-wrap items-center gap-4">
           <SeeShoppers scanId={scan.id} primary />
           {visits.failed > 0 && (
@@ -558,7 +583,8 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
     );
   } else {
     const needsCountry = state === 'noCountry';
-    const blocked = state === 'unsupported' || (needsCountry && !country) || count === null;
+    const blocked =
+      state === 'unsupported' || (needsCountry && !country) || count === null || !audience.ok;
     body = (
       <>
         <h2 className={`${serifTitle} text-[22px]`}>Choose who shops</h2>
@@ -598,6 +624,13 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
               : `From 1 to ${maxPersonaCount}.`}
           </span>
         </div>
+        <WhoShops
+          form={audienceInput}
+          onChange={setAudienceInput}
+          errors={audience.ok ? {} : audience.errors}
+          reason={scan.profile?.audience?.reason ?? null}
+          disabled={create.isPending}
+        />
         {needsCountry && (
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Country
@@ -620,7 +653,12 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
             type="button"
             onClick={() =>
               count !== null &&
-              create.mutate({ country: needsCountry ? country : undefined, count })
+              audience.ok &&
+              create.mutate({
+                country: needsCountry ? country : undefined,
+                count,
+                audience: audience.audience,
+              })
             }
             disabled={blocked || create.isPending}
             className={primaryButton}
@@ -654,5 +692,127 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
         </p>
       )}
     </section>
+  );
+}
+
+const fieldControl =
+  'h-10 rounded-lg border bg-card px-3 text-sm text-ink outline-none focus:ring-3 focus:ring-focus disabled:opacity-60';
+const fieldBorder = (invalid: boolean) =>
+  invalid ? 'border-brick focus:border-brick' : 'border-border focus:border-primary';
+
+// Who the shoppers are drawn from, prefilled from what the scan suggested. Empty means no filter.
+function WhoShops({
+  form,
+  onChange,
+  errors,
+  reason,
+  disabled,
+}: {
+  form: AudienceForm;
+  onChange: (form: AudienceForm) => void;
+  errors: AudienceErrors;
+  reason: string | null;
+  disabled: boolean;
+}) {
+  const id = useId();
+  const set = (changes: Partial<AudienceForm>) => onChange({ ...form, ...changes });
+  const ageInput = (field: 'ageMin' | 'ageMax', label: string) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={minAudienceAge}
+      max={maxAudienceAge}
+      step={1}
+      placeholder={field === 'ageMin' ? String(minAudienceAge) : String(maxAudienceAge)}
+      aria-label={label}
+      value={form[field]}
+      onChange={(event) => set({ [field]: event.target.value })}
+      disabled={disabled}
+      aria-invalid={errors.age ? true : undefined}
+      aria-describedby={errors.age ? `${id}-age` : undefined}
+      className={`${fieldControl} ${fieldBorder(Boolean(errors.age))} w-[84px]`}
+    />
+  );
+  const incomeSelect = (field: 'incomeFrom' | 'incomeTo', label: string) => (
+    <select
+      aria-label={label}
+      value={form[field]}
+      onChange={(event) => set({ [field]: event.target.value as '' | IncomeLevel })}
+      disabled={disabled}
+      aria-invalid={errors.income ? true : undefined}
+      aria-describedby={errors.income ? `${id}-income` : undefined}
+      className={`${fieldControl} ${fieldBorder(Boolean(errors.income))} cursor-pointer`}
+    >
+      <option value="">Any</option>
+      {incomeLevels.map((level) => (
+        <option key={level} value={level}>
+          {incomeLabels[level]}
+        </option>
+      ))}
+    </select>
+  );
+
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+      <legend className="mb-1 p-0 text-sm font-medium">Who shops here</legend>
+      <p className="m-0 text-[13px] leading-normal text-stone text-pretty">
+        {reason
+          ? `Suggested from your store: ${reason} Change anything that doesn't match your customers.`
+          : 'Leave these empty to draw shoppers from all adults, or narrow them to match your customers.'}
+      </p>
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-stone">Ages</span>
+          <div className="flex items-center gap-2 text-sm">
+            {ageInput('ageMin', 'Youngest age')}
+            <span className="text-stone">to</span>
+            {ageInput('ageMax', 'Oldest age')}
+          </div>
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-stone">Gender</span>
+          <select
+            value={form.gender}
+            onChange={(event) => set({ gender: event.target.value as '' | Gender })}
+            disabled={disabled}
+            className={`${fieldControl} ${fieldBorder(false)} cursor-pointer`}
+          >
+            {(['', 'female', 'male'] as const).map((value) => (
+              <option key={value} value={value}>
+                {genderLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-stone">Household income</span>
+          <div className="flex items-center gap-2 text-sm">
+            {incomeSelect('incomeFrom', 'Lowest income')}
+            <span className="text-stone">to</span>
+            {incomeSelect('incomeTo', 'Highest income')}
+          </div>
+        </div>
+      </div>
+      {errors.age && (
+        <span id={`${id}-age`} className="text-[13px] text-brick">
+          {errors.age}
+        </span>
+      )}
+      {errors.income && (
+        <span id={`${id}-income`} className="text-[13px] text-brick">
+          {errors.income}
+        </span>
+      )}
+    </fieldset>
+  );
+}
+
+// Who the scan's shoppers were drawn from, once they exist. Nothing for scans from before audiences.
+function DrawnFrom({ scan }: { scan: Scan }) {
+  if (!scan.shopperAudience) return null;
+  return (
+    <p className="m-0 text-sm text-stone text-pretty">
+      {drawnFromText(scan.shopperAudience, scan.profile?.audience ?? null)}
+    </p>
   );
 }

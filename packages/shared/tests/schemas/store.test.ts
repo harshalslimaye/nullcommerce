@@ -2,12 +2,13 @@ import { describe, expect, test } from 'vitest';
 import {
   categoriserOutputSchema,
   identitySchema,
+  readProfile,
   type StoreProfile,
   storeProfileSchema,
 } from '../../src/schemas/store';
 
 const validProfile: StoreProfile = {
-  version: 1,
+  version: 2,
   market: { country: 'IN', language: 'en-IN', currency: 'INR' },
   categories: [
     {
@@ -16,11 +17,41 @@ const validProfile: StoreProfile = {
       priceRange: { min: 1200, max: 18000 },
     },
   ],
+  audience: null,
 };
+
+const audience = {
+  age: { min: 25, max: 60 },
+  gender: null,
+  incomeLevels: ['middle', 'upper_middle', 'high'],
+  reason: 'Watches start at ₹15,000, so most shoppers have a middle income or above.',
+  pages: ['https://example-watches.in/collections/watches'],
+} as const;
 
 describe('storeProfileSchema', () => {
   test('accepts a complete profile', () => {
     expect(storeProfileSchema.parse(validProfile)).toEqual(validProfile);
+  });
+
+  test('accepts a suggested audience', () => {
+    const profile = { ...validProfile, audience };
+
+    expect(storeProfileSchema.parse(profile)).toEqual(profile);
+  });
+
+  test('rejects an audience that breaks its rules', () => {
+    const result = storeProfileSchema.safeParse({
+      ...validProfile,
+      audience: { ...audience, age: { min: 25, max: 30 } },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('requires the audience field, even when there is none', () => {
+    const { audience: _, ...withoutAudience } = validProfile;
+
+    expect(storeProfileSchema.safeParse(withoutAudience).success).toBe(false);
   });
 
   test('accepts unknown market fields when no prices are given', () => {
@@ -75,7 +106,30 @@ describe('storeProfileSchema', () => {
   });
 
   test('rejects an unsupported version', () => {
-    expect(storeProfileSchema.safeParse({ ...validProfile, version: 2 }).success).toBe(false);
+    expect(storeProfileSchema.safeParse({ ...validProfile, version: 3 }).success).toBe(false);
+  });
+});
+
+describe('readProfile', () => {
+  const { audience: _, ...version1Fields } = validProfile;
+  const version1 = { ...version1Fields, version: 1 };
+
+  test('reads the current version as it is', () => {
+    const profile = { ...validProfile, audience };
+
+    expect(readProfile(profile)).toEqual(profile);
+  });
+
+  test('reads a version 1 profile as having no audience', () => {
+    expect(readProfile(version1)).toEqual({ ...validProfile, audience: null });
+  });
+
+  test('still checks a version 1 profile', () => {
+    expect(() => readProfile({ ...version1, categories: [] })).toThrow();
+  });
+
+  test('rejects a document that is no version', () => {
+    expect(() => readProfile({ ...validProfile, version: 3 })).toThrow();
   });
 });
 

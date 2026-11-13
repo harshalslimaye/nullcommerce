@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { audienceSchema } from './audience';
 
 // The only input to adding a scan. Only http(s) addresses are accepted; the address is not
 // normalised here.
@@ -70,28 +71,58 @@ export const categoriserOutputSchema = z.object({
     .min(1),
 });
 
+const profileFields = {
+  // Null when the store does not make it clear; never guessed.
+  market: marketSchema,
+  categories: z.array(categorySchema).min(1),
+};
+
+const requireCurrencyWithPrices = (
+  profile: { market: { currency: string | null }; categories: { priceRange: unknown }[] },
+  ctx: z.RefinementCtx,
+) => {
+  if (
+    profile.market.currency === null &&
+    profile.categories.some((category) => category.priceRange !== null)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Currency is required when prices are provided',
+      path: ['market', 'currency'],
+    });
+  }
+};
+
+// The profile saved on a scan, as one versioned document. Version 2 added `audience`; read any saved
+// version with `readProfile`.
 export const storeProfileSchema = z
   .object({
-    version: z.literal(1),
-    // Null when the store does not make it clear; never guessed.
-    market: marketSchema,
-    categories: z.array(categorySchema).min(1),
+    version: z.literal(2),
+    ...profileFields,
+    // Who the store's shoppers are likely to be, as the Audience agent suggested it; the merchant
+    // confirms or changes it before shoppers are created. Null when there was no suggestion, which
+    // means no filter.
+    audience: audienceSchema.nullable(),
   })
-  .superRefine((profile, ctx) => {
-    if (
-      profile.market.currency === null &&
-      profile.categories.some((category) => category.priceRange !== null)
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Currency is required when prices are provided',
-        path: ['market', 'currency'],
-      });
-    }
-  });
+  .superRefine(requireCurrencyWithPrices);
+
+const storeProfileV1Schema = z
+  .object({ version: z.literal(1), ...profileFields })
+  .superRefine(requireCurrencyWithPrices);
+
+// Any saved profile as the current version. A version 1 profile had no audience, so it reads as
+// none.
+export function readProfile(document: unknown): StoreProfile {
+  const current = storeProfileSchema.safeParse(document);
+  if (current.success) return current.data;
+  const old = storeProfileV1Schema.parse(document);
+  return { ...old, version: 2, audience: null };
+}
 
 export type Market = z.infer<typeof marketSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type CategoriserOutput = z.infer<typeof categoriserOutputSchema>;
 export type StoreProfile = z.infer<typeof storeProfileSchema>;
+// A profile as saved, which may be an older version. Read it with `readProfile`.
+export type SavedStoreProfile = StoreProfile | z.infer<typeof storeProfileV1Schema>;
 export type CreateScanRequest = z.infer<typeof createScanRequestSchema>;

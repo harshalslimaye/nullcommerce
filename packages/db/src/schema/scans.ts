@@ -1,4 +1,4 @@
-import type { StoreProfile } from '@nullcommerce/shared';
+import type { SavedStoreProfile, ShopperAudience } from '@nullcommerce/shared';
 import { sql } from 'drizzle-orm';
 import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
@@ -15,7 +15,11 @@ export const scans = pgTable(
     name: text('name'),
     description: text('description'),
     status: text('status', { enum: scanStatuses }).notNull().default('loading'),
-    profile: jsonb('profile').$type<StoreProfile>(),
+    // May be an older version; read it with `readProfile`.
+    profile: jsonb('profile').$type<SavedStoreProfile>(),
+    // Who the scan's shoppers were drawn from, saved once when they are created (all filters null for
+    // no filter). Null until then, and for scans whose shoppers were created before this column.
+    shopperAudience: jsonb('shopper_audience').$type<ShopperAudience>(),
     profiledAt: timestamp('profiled_at', { withTimezone: true }),
     errorKind: text('error_kind'),
     errorMessage: text('error_message'),

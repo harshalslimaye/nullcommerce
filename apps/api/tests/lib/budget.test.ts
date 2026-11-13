@@ -57,6 +57,51 @@ describe('budgetFor', () => {
     }
   });
 
+  describe('with fewer income levels allowed', () => {
+    const middleUp = ['middle', 'upper_middle', 'high'] as const;
+
+    test.each([
+      ['middle', 1000, 4600],
+      ['upper_middle', 4600, 22_000],
+      ['high', 22_000, 100_000],
+    ] as const)('gives %s one of three wider bands', (level, min, max) => {
+      expect(budgetFor(range, level, 'INR', middleUp)).toEqual({ min, max, currency: 'INR' });
+    });
+
+    test('still covers the whole range, with no gaps between bands', () => {
+      const budgets = middleUp.map((level) => budgetFor(range, level, 'INR', middleUp));
+
+      expect(budgets[0]?.min).toBe(range.min);
+      expect(budgets.at(-1)?.max).toBe(range.max);
+      budgets.slice(1).forEach((budget, index) => {
+        expect(budget.min).toBe(budgets[index]?.max ?? Number.NaN);
+      });
+    });
+
+    test('splits the range in two for two levels', () => {
+      const lowest = ['low', 'lower_middle'] as const;
+
+      expect(budgetFor(range, 'low', 'INR', lowest)).toEqual({
+        min: 1000,
+        max: 10_000,
+        currency: 'INR',
+      });
+      expect(budgetFor(range, 'lower_middle', 'INR', lowest).max).toBe(100_000);
+    });
+
+    test('gives the same budgets as before when every level is allowed', () => {
+      for (const level of incomeLevels) {
+        expect(budgetFor(range, level, 'INR', incomeLevels)).toEqual(
+          budgetFor(range, level, 'INR'),
+        );
+      }
+    });
+
+    test('throws for an income level that is not allowed', () => {
+      expect(() => budgetFor(range, 'low', 'INR', middleUp)).toThrow(RangeError);
+    });
+  });
+
   test.each([
     ['a min of zero', { min: 0, max: 100 }],
     ['a min above the max', { min: 200, max: 100 }],

@@ -252,6 +252,27 @@ describe('createPersonasRequestSchema', () => {
     expect(createPersonasRequestSchema.parse({})).toEqual({ count: defaultPersonaCount });
   });
 
+  test('accepts an audience that replaces the scan’s suggestion', () => {
+    const audience = {
+      age: { min: 21, max: 45 },
+      gender: null,
+      incomeLevels: ['middle', 'upper_middle'],
+    };
+
+    expect(createPersonasRequestSchema.parse({ audience })).toEqual({
+      audience,
+      count: defaultPersonaCount,
+    });
+  });
+
+  test('takes no reason or pages with the audience, only the filters', () => {
+    const result = createPersonasRequestSchema.safeParse({
+      audience: { age: null, gender: null, incomeLevels: null, reason: 'Mine', pages: [] },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   test('accepts a country and a count', () => {
     expect(createPersonasRequestSchema.parse({ country: 'IN', count: maxPersonaCount })).toEqual({
       country: 'IN',

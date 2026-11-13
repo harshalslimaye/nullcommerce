@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { audienceFiltersSchema } from './audience';
 import { locationCountries } from './location';
 import { countryIsoPattern, paymentMethodCodePattern } from './payment';
 import { templateSchema } from './template';
@@ -229,9 +230,12 @@ export const personaIdParamSchema = z.strictObject({
   id: z.uuid(),
 });
 
-// The body of creating a scan's personas. Without a country, the scan's own is used.
+// The body of creating a scan's personas. Without a country, the scan's own is used. Without an
+// audience, the one the scan suggested is used; one given here replaces it, and a null filter inside
+// it means no filter for that field.
 export const createPersonasRequestSchema = z.strictObject({
   country: iso.optional(),
+  audience: audienceFiltersSchema.optional(),
   count: z.number().int().min(1).max(maxPersonaCount).default(defaultPersonaCount),
 });
 

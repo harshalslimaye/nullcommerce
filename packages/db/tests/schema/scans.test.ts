@@ -1,4 +1,4 @@
-import type { StoreProfile } from '@nullcommerce/shared';
+import type { SavedStoreProfile } from '@nullcommerce/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Db } from '../../src';
@@ -7,7 +7,8 @@ import { resetTestDb, setupTestDb, violatedConstraint } from '../helpers/test-db
 
 const canonicalUrl = 'https://example-watches.in';
 
-const profile: StoreProfile = {
+// A version 1 profile, as older scans saved it: the column keeps any saved version.
+const profile: SavedStoreProfile = {
   version: 1,
   market: { country: 'IN', language: 'en-IN', currency: 'INR' },
   categories: [{ name: 'Watches', role: 'core', priceRange: { min: 120000, max: 1800000 } }],
