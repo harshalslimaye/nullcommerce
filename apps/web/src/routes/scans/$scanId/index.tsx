@@ -5,7 +5,14 @@ import { type ReactNode, useState } from 'react';
 import { PageHeader, PageMain } from '../../../components/app-shell';
 import { ExternalIcon } from '../../../components/icons';
 import { StatusBadge, StatusDot } from '../../../components/status-badge';
-import { CreateShoppersError, createShoppers, type Scan, startScan } from '../../../lib/api';
+import {
+  CreateShoppersError,
+  createShoppers,
+  type Scan,
+  StartVisitsError,
+  startScan,
+  startVisits,
+} from '../../../lib/api';
 import {
   type CategoryBar,
   countryName,
@@ -18,6 +25,7 @@ import {
   type OverviewState,
   overviewState,
   priceAxis,
+  startErrorReason,
   supportedCountries,
 } from '../../../lib/overview';
 import { scanQuery } from '../../../lib/queries';
@@ -60,6 +68,8 @@ const chips: Record<OverviewState, { label: string; tone: Tone }> = {
   read: { label: 'Store read', tone: 'olive' },
   creating: { label: 'Creating shoppers', tone: 'progress' },
   created: { label: 'Shoppers ready', tone: 'stone' },
+  visiting: { label: 'Shoppers visiting', tone: 'progress' },
+  visited: { label: 'Visits finished', tone: 'olive' },
 };
 
 const serifTitle = 'm-0 font-serif font-semibold';
@@ -429,16 +439,25 @@ const SeeShoppers = ({ scanId, primary = false }: { scanId: string; primary?: bo
 function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
   const queryClient = useQueryClient();
   const [country, setCountry] = useState('');
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['scans'] });
   const create = useMutation({
     mutationFn: (picked?: string) => createShoppers(scan.id, picked),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['scans'] }),
+    onSettled: refresh,
   });
+  const send = useMutation({ mutationFn: () => startVisits(scan.id), onSettled: refresh });
   const createError =
     create.error instanceof CreateShoppersError
       ? createErrorReason(create.error.code)
       : create.error?.message;
+  const sendError =
+    send.error instanceof StartVisitsError
+      ? startErrorReason(send.error.code)
+      : send.error?.message;
 
   const { total, ready, failed } = scan.shoppers;
+  const visits = scan.visits;
+  const visitsDone = visits.finished + visits.failed;
+  const visitsTotal = visitsDone + visits.queued + visits.running;
   const scanCountry = scan.profile?.market.country;
 
   let body: ReactNode;
@@ -459,13 +478,23 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
   } else if (state === 'created') {
     body = (
       <>
-        <h2 className={`${serifTitle} text-[22px]`}>Shoppers ready</h2>
+        <h2 className={`${serifTitle} text-[22px]`}>Send shoppers through your store</h2>
         <p className="m-0 leading-[1.55] text-pretty">
           {ready} of {total} simulated shoppers are ready.
-          {failed > 0 && ` ${failed} couldn't be created.`}
+          {failed > 0 && ` ${failed} couldn't be created.`} Each one browses your store on their own
+          device, the way a person would, and stops at the point of deciding. They never add to
+          cart, check out or sign in.
         </p>
         <div className="flex flex-wrap items-center gap-4">
-          <SeeShoppers scanId={scan.id} primary />
+          <button
+            type="button"
+            onClick={() => send.mutate()}
+            disabled={ready === 0 || send.isPending}
+            className={primaryButton}
+          >
+            {send.isPending ? 'Starting…' : `Send ${ready} shopper${ready === 1 ? '' : 's'}`}
+          </button>
+          <SeeShoppers scanId={scan.id} />
           {failed > 0 && (
             <button
               type="button"
@@ -474,6 +503,44 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
               className={secondaryButton}
             >
               {create.isPending ? 'Starting…' : `Try the ${failed} again`}
+            </button>
+          )}
+        </div>
+      </>
+    );
+  } else if (state === 'visiting') {
+    body = (
+      <>
+        <h2 className={`${serifTitle} flex items-center gap-2.5 text-[22px]`}>
+          <StatusDot tone="progress" size={10} />
+          Shoppers visiting
+        </h2>
+        <p className="m-0 leading-[1.55] text-pretty">
+          {visitsDone} of {visitsTotal} simulated shoppers have finished their visit. Each visit
+          takes a few minutes; you can watch one as it happens.
+        </p>
+        <SeeShoppers scanId={scan.id} />
+      </>
+    );
+  } else if (state === 'visited') {
+    body = (
+      <>
+        <h2 className={`${serifTitle} text-[22px]`}>Visits finished</h2>
+        <p className="m-0 leading-[1.55] text-pretty">
+          {visits.finished} of {visitsTotal} simulated shoppers finished their visit.
+          {visits.failed > 0 && ` ${visits.failed} couldn't finish.`} See what each one thought, and
+          where they stopped.
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <SeeShoppers scanId={scan.id} primary />
+          {visits.failed > 0 && (
+            <button
+              type="button"
+              onClick={() => send.mutate()}
+              disabled={send.isPending}
+              className={secondaryButton}
+            >
+              {send.isPending ? 'Starting…' : `Send the ${visits.failed} again`}
             </button>
           )}
         </div>
@@ -536,9 +603,9 @@ function NextStep({ scan, state }: { scan: Scan; state: OverviewState }) {
     <section className="flex min-w-0 flex-[1.5_1_400px] flex-col gap-3 rounded-xl bg-olive-bg p-6 sm:p-7">
       <span className="text-[13px] font-semibold text-olive">Next step</span>
       {body}
-      {createError && (
+      {(createError || sendError) && (
         <p className="m-0 text-sm text-brick" role="alert">
-          {createError}
+          {createError ?? sendError}
         </p>
       )}
     </section>

@@ -8,6 +8,7 @@ import {
   pathOf,
   streamItems,
   usageLine,
+  visitLine,
   visitStatus,
 } from '../../src/lib/messages';
 import type { ReadyShopper } from '../../src/lib/shoppers';
@@ -116,6 +117,27 @@ describe('outcomeBadge', () => {
     });
     expect(outcomeBadge('would_buy')).toMatchObject({ label: 'Would buy', tone: 'olive' });
     expect(outcomeBadge(null)).toBeNull();
+  });
+});
+
+describe('visitLine', () => {
+  test('says how a finished visit ended, or where a visit is', () => {
+    expect(visitLine(shopper())).toBeNull();
+    expect(visitLine(shopper({ visitStatus: 'queued' }))).toEqual({
+      label: 'Queued',
+      tone: 'stone',
+    });
+    expect(visitLine(shopper({ visitStatus: 'running' }))).toEqual({
+      label: 'Visiting…',
+      tone: 'progress',
+    });
+    expect(
+      visitLine(shopper({ visitStatus: 'finished', visitOutcome: 'ran_out_of_time' })),
+    ).toEqual({ label: 'Ran out of time', tone: 'stone' });
+    expect(visitLine(shopper({ visitStatus: 'failed' }))).toEqual({
+      label: 'Stopped early',
+      tone: 'brick',
+    });
   });
 });
 

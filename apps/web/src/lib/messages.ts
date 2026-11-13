@@ -60,6 +60,18 @@ export function outcomeBadge(outcome: Shopper['visitOutcome']): OutcomeBadge | n
   }
 }
 
+// One line for a shopper's card: how their visit ended, or where it is. Null before it is started.
+export function visitLine(shopper: Shopper): { label: string; tone: Tone } | null {
+  if (!shopper.visitStatus) return null;
+  const badge = shopper.visitStatus === 'finished' ? outcomeBadge(shopper.visitOutcome) : null;
+  if (badge) return { label: badge.label, tone: badge.tone };
+  const status = visitStatus(shopper);
+  return {
+    label: status.label,
+    tone: status.tone === 'waiting' || status.tone === 'none' ? 'stone' : status.tone,
+  };
+}
+
 // "18 of 20 pages · 6 of 10 products" from the visit's closing note, or the shopper's limits before
 // the visit has ended.
 export function usageLine(shopper: ReadyShopper, messages: Message[]): string {

@@ -92,3 +92,19 @@ export async function createShoppers(scanId: string, country?: string): Promise<
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
   throw new CreateShoppersError(body?.error ?? `http_${res.status}`);
 }
+
+// Thrown when the API refuses to start visits; `code` is its error, e.g. `no_shoppers`.
+export class StartVisitsError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+// Sends the scan's ready shoppers through the store, or sends failed visits again. Returns how many
+// visits were queued.
+export async function startVisits(scanId: string): Promise<number> {
+  const res = await api.scans[':id'].visits.$post({ param: { id: scanId } });
+  if (res.ok) return (await res.json()).queued;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new StartVisitsError(body?.error ?? `http_${res.status}`);
+}

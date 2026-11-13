@@ -26,6 +26,7 @@ const stubScan = (request: CreateScanRequest) => ({
   failedAt: null,
   createdAt: new Date('2026-11-12T10:00:00Z'),
   shoppers: { total: 0, ready: 0, failed: 0, loading: 0 },
+  visits: { queued: 0, running: 0, finished: 0, failed: 0 },
 });
 
 export const stubScanService: ScanService = {

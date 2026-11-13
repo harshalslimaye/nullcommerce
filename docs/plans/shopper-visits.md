@@ -1,10 +1,10 @@
 # Plan: shopper visits and their messages
 
-Status: sections 2 to 5 (schemas, tables, `packages/sandbox`, the shopper agent) and section 7 (the shopper
-page) are built and committed. Section 6 (the runner, `POST /scans/:id/visits` and recovery) is built, not
-committed. Nothing has run against a real store with a real model yet. Still to do: the web app's button to
-start visits and its "Shoppers visiting" and "Report ready" states. Ownership verification is a
-production-only check (open question 1).
+Status: sections 2 to 6 (schemas, tables, `packages/sandbox`, the shopper agent, the runner) and the shopper
+page are built and committed. The rest of section 7 (the Overview's "Send shoppers", the scan states
+"Shoppers visiting" and "Visits finished", and each shopper's visit on the Shoppers page) is built, not
+committed. Nothing has run against a real store with a real model yet. "Report ready" waits for the report.
+Ownership verification is a production-only check (open question 1).
 
 Notes from building the runner (`apps/api`):
 
@@ -360,7 +360,8 @@ A tool loop, like the existing agents, running in the API and driving the sandbo
   not a story), and does nothing when none failed.
 - **Recovery**: `failInterruptedRuns` also fails visits left `queued` or `running` (`interrupted`). Their
   sandboxes delete themselves once idle.
-- **Scan status** on the web gains "Shoppers visiting" and "Report ready", worked out from visit counts.
+- **Scan status** on the web gains "Shoppers visiting" and "Visits finished", worked out from the visit
+  counts `GET /scans` now returns. "Report ready" comes with the report.
 
 Routes, under `/rest/v01`:
 

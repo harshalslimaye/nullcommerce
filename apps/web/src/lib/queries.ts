@@ -10,20 +10,22 @@ import {
   type Shopper,
 } from './api';
 
-// Polls while any store is being read or its shoppers written, so progress shows without a reload.
+// Whether a scan has work running: its store being read, shoppers written, or shoppers visiting.
+const isBusy = (scan: Scan | null | undefined) =>
+  scan
+    ? scan.status === 'loading' ||
+      scan.shoppers.loading > 0 ||
+      scan.visits.queued + scan.visits.running > 0
+    : false;
+
+// Polls while any scan has work running, so progress shows without a reload.
 export const scansQuery = queryOptions({
   queryKey: ['scans'],
   queryFn: listScans,
-  refetchInterval: (query) =>
-    query.state.data?.some((scan) => scan.status === 'loading' || scan.shoppers.loading > 0)
-      ? 5000
-      : false,
+  refetchInterval: (query) => (query.state.data?.some(isBusy) ? 5000 : false),
 });
 
-const isBusy = (scan: Scan | null | undefined) =>
-  scan ? scan.status === 'loading' || scan.shoppers.loading > 0 : false;
-
-// One scan, polled while its store is read or its shoppers written.
+// One scan, polled while it has work running.
 export const scanQuery = (id: string) =>
   queryOptions({
     queryKey: ['scans', id],
@@ -31,18 +33,20 @@ export const scanQuery = (id: string) =>
     refetchInterval: (query) => (isBusy(query.state.data) ? 3000 : false),
   });
 
-// A scan's shoppers, polled while any is still being written.
+// A visit is live while it waits for a browser or the shopper browses.
+export const isVisitLive = (shopper: Shopper | null | undefined) =>
+  shopper?.visitStatus === 'queued' || shopper?.visitStatus === 'running';
+
+// A scan's shoppers, polled while any is still being written or visiting.
 export const shoppersQuery = (scanId: string) =>
   queryOptions({
     queryKey: ['scans', scanId, 'shoppers'],
     queryFn: () => listShoppers(scanId),
     refetchInterval: (query) =>
-      query.state.data?.some((shopper) => shopper.status === 'loading') ? 3000 : false,
+      query.state.data?.some((shopper) => shopper.status === 'loading' || isVisitLive(shopper))
+        ? 3000
+        : false,
   });
-
-// A visit is live while it waits for a browser or the shopper browses.
-export const isVisitLive = (shopper: Shopper | null | undefined) =>
-  shopper?.visitStatus === 'queued' || shopper?.visitStatus === 'running';
 
 // One shopper, polled while their visit is live.
 export const shopperQuery = (id: string) =>

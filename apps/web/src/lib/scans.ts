@@ -1,8 +1,15 @@
 import type { Scan } from './api';
 
-// Where a scan is, from the store being read to its shoppers being ready. The design's "Shoppers
-// visiting" and "Report ready" come later, once shoppers are sent through the store.
-export type ScanState = 'reading' | 'failed' | 'check' | 'creating' | 'ready';
+// Where a scan is, from the store being read to its shoppers' visits. The design's "Report ready"
+// comes later, with the report; until then a scan whose visits are done is "Visits finished".
+export type ScanState =
+  | 'reading'
+  | 'failed'
+  | 'check'
+  | 'creating'
+  | 'ready'
+  | 'visiting'
+  | 'visited';
 
 export type Tone = 'progress' | 'olive' | 'terra' | 'stone' | 'brick';
 
@@ -11,11 +18,19 @@ export const scanStates: Record<ScanState, { label: string; tone: Tone }> = {
   check: { label: 'Check what we found', tone: 'terra' },
   creating: { label: 'Creating shoppers', tone: 'progress' },
   ready: { label: 'Shoppers ready', tone: 'stone' },
+  visiting: { label: 'Shoppers visiting', tone: 'progress' },
+  visited: { label: 'Visits finished', tone: 'olive' },
   failed: { label: "Couldn't read store", tone: 'brick' },
 };
 
 // States with work still running, shown under "Running now" and polled for.
-export const isRunning = (state: ScanState) => state === 'reading' || state === 'creating';
+export const isRunning = (state: ScanState) =>
+  state === 'reading' || state === 'creating' || state === 'visiting';
+
+// Visits waiting for a browser or under way.
+export const liveVisits = ({ visits }: Scan) => visits.queued + visits.running;
+// Visits that ended, finished or failed.
+const doneVisits = ({ visits }: Scan) => visits.finished + visits.failed;
 
 export type ScanRow = {
   id: string;
@@ -42,16 +57,25 @@ export type AttentionItem = {
   action: string;
 };
 
-const stateOf = ({ status, shoppers }: Scan): ScanState => {
+const stateOf = (scan: Scan): ScanState => {
+  const { status, shoppers } = scan;
   if (status === 'loading') return 'reading';
   if (status === 'failed') return 'failed';
   if (shoppers.total === 0) return 'check';
-  return shoppers.loading > 0 ? 'creating' : 'ready';
+  if (shoppers.loading > 0) return 'creating';
+  if (liveVisits(scan) > 0) return 'visiting';
+  return doneVisits(scan) > 0 ? 'visited' : 'ready';
 };
 
-const detailOf = (state: ScanState, { total, ready, failed }: Scan['shoppers']) => {
+const detailOf = (state: ScanState, scan: Scan) => {
+  const { total, ready, failed } = scan.shoppers;
+  const visits = liveVisits(scan) + doneVisits(scan);
   if (state === 'creating') return `${ready} of ${total} ready`;
   if (state === 'ready' && failed > 0) return `${failed} of ${total} couldn't be created`;
+  if (state === 'visiting') return `${doneVisits(scan)} of ${visits} visited`;
+  if (state === 'visited' && scan.visits.failed > 0) {
+    return `${scan.visits.failed} of ${visits} couldn't finish`;
+  }
   return '';
 };
 
@@ -92,7 +116,7 @@ export function toRows(scans: Scan[], now: Date): ScanRow[] {
       name: scan.name ?? host,
       host,
       state,
-      detail: detailOf(state, scan.shoppers),
+      detail: detailOf(state, scan),
       scanned: formatScanned(new Date(scan.createdAt), now),
       shoppers: scan.shoppers.total || null,
       found: scan.profile ? summarise(scan.profile) : null,
@@ -172,6 +196,16 @@ export function attentionItems(rows: ScanRow[], scans: Scan[]): AttentionItem[] 
         tag: 'Some shoppers failed',
         tone: 'brick',
         text: `${failed} of ${total} simulated shoppers couldn't be created. Try creating them again.`,
+        action: 'Review',
+      });
+    } else if (row.state === 'visited' && scan.visits.failed > 0) {
+      const { failed, finished } = scan.visits;
+      items.push({
+        scanId: row.id,
+        store: row.name,
+        tag: 'Some visits failed',
+        tone: 'brick',
+        text: `${failed} of ${failed + finished} simulated shoppers couldn't finish their visit. Send them again.`,
         action: 'Review',
       });
     }

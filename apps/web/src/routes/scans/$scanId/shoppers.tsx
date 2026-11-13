@@ -13,7 +13,7 @@ import {
 import { Markdown } from '../../../components/markdown';
 import { StatusDot } from '../../../components/status-badge';
 import { CreateShoppersError, createShoppers, type Scan, type Shopper } from '../../../lib/api';
-import { firstName } from '../../../lib/messages';
+import { firstName, visitLine } from '../../../lib/messages';
 import { createErrorReason } from '../../../lib/overview';
 import { paymentMethodsQuery, scanQuery, shoppersQuery } from '../../../lib/queries';
 import { formatScanned, storeHost } from '../../../lib/scans';
@@ -594,6 +594,7 @@ function Ticket({
     .filter((part) => part !== null)
     .join(' · ');
   const { about, howTheyShop } = descriptionSections(shopper.description);
+  const visit = visitLine(shopper);
 
   return (
     <article
@@ -640,6 +641,12 @@ function Ticket({
           </span>
           <span>{timeLabel(digital_behavior.browsing.max_pages)}</span>
           <span>Prefers {paymentLabel}</span>
+          {visit && (
+            <span className="mt-1 flex items-center gap-1.5 font-medium text-ink">
+              <StatusDot tone={visit.tone} size={6} />
+              {visit.label}
+            </span>
+          )}
         </span>
       </button>
 
