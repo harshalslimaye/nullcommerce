@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PageHeader, PageMain } from '../../components/app-shell';
 import { SearchIcon } from '../../components/icons';
+import { NewScanButton } from '../../components/new-scan-dialog';
 import { StatusBadge } from '../../components/status-badge';
 import { scansQuery } from '../../lib/queries';
 import {
@@ -51,7 +52,7 @@ const foundCol = 'hidden xl:block';
 function ScansLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <PageHeader title="Scans" />
+      <PageHeader title="Scans" actions={<NewScanButton />} />
       <PageMain>{children}</PageMain>
     </>
   );
@@ -86,6 +87,7 @@ function ScansPage() {
         <EmptyState
           title="No scans yet"
           text="Scan your store to see it the way your shoppers do. We read its public pages to learn what it sells and at what prices."
+          action={<NewScanButton />}
         />
       </ScansLayout>
     );

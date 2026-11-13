@@ -9,6 +9,7 @@ import {
   formatReadAt,
   languageName,
   overviewState,
+  parseShopperCount,
   priceAxis,
 } from '../../src/lib/overview';
 
@@ -152,5 +153,17 @@ describe('reasons', () => {
   test('explains why shoppers could not be created', () => {
     expect(createErrorReason('no_priced_categories')).toContain("didn't see any prices");
     expect(createErrorReason('http_500')).toContain('Try again');
+  });
+});
+
+describe('parseShopperCount', () => {
+  test('takes a whole number from 1 to 50', () => {
+    expect(parseShopperCount('1')).toBe(1);
+    expect(parseShopperCount(' 10 ')).toBe(10);
+    expect(parseShopperCount('50')).toBe(50);
+  });
+
+  test.each(['', '0', '51', '2.5', '-3', 'ten', '1e1'])('rejects %j', (input) => {
+    expect(parseShopperCount(input)).toBeNull();
   });
 });
