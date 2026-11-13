@@ -118,6 +118,9 @@ importers:
       '@ai-sdk/xai':
         specifier: ^5.0.32
         version: 5.0.43(zod@4.6.7)
+      '@nullcommerce/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
       '@nullcommerce/shared':
         specifier: workspace:*
         version: link:../shared

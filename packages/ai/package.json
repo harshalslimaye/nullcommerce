@@ -12,6 +12,7 @@
   "dependencies": {
     "@ai-sdk/openai": "4.0.105",
     "@ai-sdk/xai": "^5.0.32",
+    "@nullcommerce/sandbox": "workspace:*",
     "@nullcommerce/shared": "workspace:*",
     "ai": "^7.0.155",
     "cheerio": "^1.2.0",

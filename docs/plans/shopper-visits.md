@@ -1,10 +1,38 @@
 # Plan: shopper visits and their messages
 
-Status: sections 2 and 3 (shared schemas, tables, migration) are built and committed. Section 4
-(`packages/sandbox`), section 7 (the shopper page) and the read routes of section 6
-(`GET /personas/:id/messages`, `GET /screenshots/:id`) are built, not committed. Section 5 (the shopper agent)
-and the rest of section 6 (the runner and `POST /scans/:id/visits`) are not built yet. The open questions at
-the end need answers before visits run against a real store.
+Status: sections 2 to 4 (schemas, tables, `packages/sandbox`), section 7 (the shopper page) and the read
+routes of section 6 (`GET /personas/:id/messages`, `GET /screenshots/:id`) are built and committed. Section 5
+(the shopper agent) is built, not committed, and tested only against a fake browser and a scripted model. The
+rest of section 6 (the runner and `POST /scans/:id/visits`) is not built yet. Ownership verification is a
+production-only check (open question 1).
+
+Notes from building the shopper agent (`packages/ai/src/agents/shopper.ts`, its tools in
+`packages/ai/src/tools/`, one file per tool, sharing the visit's state in `tools/visit.ts`, and page
+formatting in `packages/ai/src/lib/page-text.ts`):
+
+- `createShopperAgent({ modelConfig, maxSteps })` returns a function that runs one visit:
+  `{ browser, record, origin, description, limits, abortSignal }` in, `{ outcome, pagesLoaded,
+  productsOpened }` out. It never touches the database: `record(entries)` is given each step's messages
+  together (checked by `messageSchema`) with the screenshot ids that back them, and the runner saves them.
+- Code opens the homepage first, so the first page is always the store's own, and writes the `started`
+  and closing notes.
+- The system prompt is the persona's description followed by the visit rules (`shopperInstructions`), so the
+  rules come last. The first user message only says the shopper has arrived, then shows the homepage.
+- Thoughts come from a `thought` field on every browser tool, so a thought and its action are saved
+  together and in order. Text beside a tool call is not saved. While there is time, every step must call a
+  tool (`toolChoice: 'required'`).
+- Action messages are written by code ("Clicked “Silver coins”", "Searched for “coin”"), never by the model.
+- Issues and decisions must name a page this visit loaded; a decision's product must be a product page it
+  loaded, and `would_buy` needs one. Each is backed by that page's latest screenshot; an issue gets
+  `blockedOnPage` when our guard blocked something on its page.
+- A shopper's own action blocked by the guard, or a page that did not load, becomes a `system` `error` note.
+  A call that did nothing (a wrong element number) saves nothing.
+- Time runs out when the browser refuses a page at the limit. The shopper may then only report issues for
+  up to three steps, then say a last word as plain text; it can no longer decide. The visit ends
+  `ran_out_of_time`. Without a decision by `maxSteps` (60 by default) it ends `stopped`.
+- Only the latest page is kept in full in the model's context; older ones are cut to their address and
+  title.
+- A homepage that cannot be opened throws `ScanError('unreachable')`, for the runner to fail the visit.
 
 Notes from building the shopper page:
 
@@ -289,7 +317,7 @@ Taken by code, never left to the model to remember.
 
 A tool loop, like the existing agents, running in the API and driving the sandbox's browser.
 
-- **Instructions**: the persona's `description` plus fixed rules: think aloud in short first-person
+- **Instructions** (the system prompt): the persona's `description`, then fixed rules: think aloud in short first-person
   sentences, stop at the decision, never try to buy or sign up, report issues only about pages you saw, and
   don't go looking for faults.
 - **Tools**: the browser actions in section 4, plus `report_issue(type, text, url, fixable, product?,
