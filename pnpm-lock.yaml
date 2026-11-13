@@ -38,6 +38,9 @@ importers:
       '@nullcommerce/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@nullcommerce/sandbox':
+        specifier: workspace:*
+        version: link:../../packages/sandbox
       '@nullcommerce/shared':
         specifier: workspace:*
         version: link:../../packages/shared

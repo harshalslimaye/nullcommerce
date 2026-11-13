@@ -1,10 +1,28 @@
 # Plan: shopper visits and their messages
 
-Status: sections 2 to 4 (schemas, tables, `packages/sandbox`), section 7 (the shopper page) and the read
-routes of section 6 (`GET /personas/:id/messages`, `GET /screenshots/:id`) are built and committed. Section 5
-(the shopper agent) is built, not committed, and tested only against a fake browser and a scripted model. The
-rest of section 6 (the runner and `POST /scans/:id/visits`) is not built yet. Ownership verification is a
+Status: sections 2 to 5 (schemas, tables, `packages/sandbox`, the shopper agent) and section 7 (the shopper
+page) are built and committed. Section 6 (the runner, `POST /scans/:id/visits` and recovery) is built, not
+committed. Nothing has run against a real store with a real model yet. Still to do: the web app's button to
+start visits and its "Shoppers visiting" and "Report ready" states. Ownership verification is a
 production-only check (open question 1).
+
+Notes from building the runner (`apps/api`):
+
+- `lib/visit-runner.ts` runs one visit: reads robots.txt again, starts a browser from the provider, opens
+  the shopper's browser with the guard, runs the agent, and always closes both. It saves nothing; it hands
+  each step's messages, with their screenshot images, to the service.
+- `services/visits.ts` queues and runs visits and saves messages (one transaction per step) and screenshot
+  files (`<uuid>.jpg` in `SCREENSHOTS_DIR`). A visit's state is updated only from the state its run
+  expects, so a late result never overwrites a newer one. Raw errors are never saved: a failure is saved as
+  a kind (`robots_disallowed`, `unreachable`, `browser_unavailable`, `timed_out`, `visit_failed`,
+  `interrupted`) and a fixed message.
+- `lib/limiter.ts` caps visits at once across all scans (`MAX_CONCURRENT_VISITS`, default 2), and
+  `lib/store-turns.ts` spaces page loads to each store across all its visits.
+- Each visit is stopped after `MAX_VISIT_MINUTES` (default 20). A Daytona sandbox lives 5 minutes longer,
+  and one left behind by a restart stops and deletes itself when idle, so recovery does not delete
+  sandboxes.
+- `POST /scans/:id/visits` answers 202 with `{ queued }`. It refuses in production (`store_not_verified`),
+  without a model key (`model_unavailable`) or without `SCREENSHOTS_DIR` (`screenshots_unavailable`).
 
 Notes from building the shopper agent (`packages/ai/src/agents/shopper.ts`, its tools in
 `packages/ai/src/tools/`, one file per tool, sharing the visit's state in `tools/visit.ts`, and page
@@ -340,8 +358,8 @@ A tool loop, like the existing agents, running in the API and driving the sandbo
 - **Starting** follows the personas rule: every ready persona of the scan gets one visit, once. A repeat
   request re-runs only failed visits, deleting their messages and screenshot files first (a failed visit is
   not a story), and does nothing when none failed.
-- **Recovery**: `failInterruptedRuns` also fails visits left `queued` or `running` (`interrupted`) and
-  deletes their sandboxes.
+- **Recovery**: `failInterruptedRuns` also fails visits left `queued` or `running` (`interrupted`). Their
+  sandboxes delete themselves once idle.
 - **Scan status** on the web gains "Shoppers visiting" and "Report ready", worked out from visit counts.
 
 Routes, under `/rest/v01`:

@@ -7,6 +7,7 @@ import { createPersonasRoute, createScanPersonasRoute } from './routes/personas'
 import { createReviewsRoute } from './routes/reviews';
 import { createScansRoute } from './routes/scans';
 import { createTemplatesRoute } from './routes/templates';
+import { createScanVisitsRoute } from './routes/visits';
 import type { LocationService } from './services/locations';
 import type { MessagesService } from './services/messages';
 import type { PaymentMethodService } from './services/payment-methods';
@@ -14,6 +15,7 @@ import type { PersonaService } from './services/personas';
 import type { ReviewService } from './services/reviews';
 import type { ScanService } from './services/scans';
 import type { TemplateService } from './services/templates';
+import type { VisitService } from './services/visits';
 
 export type Services = {
   locations: LocationService;
@@ -23,6 +25,7 @@ export type Services = {
   reviews: ReviewService;
   scans: ScanService;
   templates: TemplateService;
+  visits: VisitService;
 };
 
 export const createApp = (services: Services) => {
@@ -37,6 +40,7 @@ export const createApp = (services: Services) => {
     .route(`${prefix}/reviews`, createReviewsRoute(services.reviews))
     .route(`${prefix}/scans`, createScansRoute(services.scans))
     .route(`${prefix}/scans/:id/personas`, createScanPersonasRoute(services.personas))
+    .route(`${prefix}/scans/:id/visits`, createScanVisitsRoute(services.visits))
     .route(`${prefix}/screenshots`, createScreenshotsRoute(services.messages))
     .route(`${prefix}/templates`, createTemplatesRoute(services.templates));
 };

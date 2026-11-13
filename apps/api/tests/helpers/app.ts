@@ -7,6 +7,7 @@ import type { PersonaService } from '../../src/services/personas';
 import type { ReviewService } from '../../src/services/reviews';
 import type { ScanService } from '../../src/services/scans';
 import type { TemplateService } from '../../src/services/templates';
+import type { VisitService } from '../../src/services/visits';
 
 // A service that echoes the request back as a saved scan, so route tests need no database.
 export const stubScanId = '00000000-0000-0000-0000-000000000000';
@@ -115,6 +116,16 @@ export const stubMessagesService: MessagesService = {
   },
 };
 
+// A service that queues nothing for the stub scan and finds no other scan, so route tests need no
+// database.
+export const stubVisitService: VisitService = {
+  async start(scanId: string) {
+    return scanId === stubScanId
+      ? { ok: true as const, queued: 0 }
+      : { ok: false as const, error: 'not_found' as const };
+  },
+};
+
 export const stubServices = {
   locations: stubLocationService,
   messages: stubMessagesService,
@@ -123,6 +134,7 @@ export const stubServices = {
   reviews: stubReviewService,
   scans: stubScanService,
   templates: stubTemplateService,
+  visits: stubVisitService,
 };
 
 export const stubApp = () => createApp(stubServices);
